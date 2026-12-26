@@ -1,29 +1,5 @@
 # KubeLens
 
-KubeLens is an offline Kubernetes manifest risk auditor.
+Checks Kubernetes manifests for risky settings without connecting to a cluster.
 
-## Checks
-
-- Privileged containers
-- Host namespace and host filesystem access
-- Root and privilege-escalation settings
-- Missing read-only root filesystems
-- Dangerous Linux capabilities
-- Unpinned container images
-
-## Usage
-
-```bash
-pip install pyyaml
-python3 kube_lens.py examples/risky-pod.yaml
-python3 kube_lens.py manifests/*.yaml --json
-```
-
-KubeLens reads manifests locally and does not contact a Kubernetes cluster.
-
-## Development
-
-```bash
-python3 -m unittest test_kube_lens.py
-python3 -m py_compile kube_lens.py
-```
+**Why I built it:** To catch dangerous permissions before they are deployed.
