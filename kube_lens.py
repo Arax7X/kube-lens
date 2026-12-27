@@ -88,7 +88,7 @@ def audit_document(document: dict, source: str) -> dict:
                 ))
 
         pod_security = _mapping(pod_spec.get("securityContext"))
-        containers = [_mapping(c) for key in ("initContainers", "containers")
+        containers = [_mapping(c) for key in ("initContainers", "containers", "ephemeralContainers")
                       for c in pod_spec.get(key) or []]
         for container_index, container in enumerate(containers):
             location = f"{prefix}.containers[{container_index}]"

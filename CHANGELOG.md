@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ephemeral containers are checked
 - ReplicationController and PodTemplate are checked instead of passing silently
 - A container that runs as user 0 is reported
 - `CAP_SYS_ADMIN` counts the same as `SYS_ADMIN`

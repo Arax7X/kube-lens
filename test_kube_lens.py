@@ -94,6 +94,10 @@ class Regressions(unittest.TestCase):
         found = kube_lens.audit_document({"kind": "PodTemplate", "template": pod}, "x")
         self.assertTrue(found["findings"])
 
+    def test_ephemeral_container(self):
+        spec = {"ephemeralContainers": [{"name": "debug", "image": "a:1", "securityContext": {"privileged": True}}]}
+        self.assertIn("debug is privileged", self.found_in(spec))
+
 
 if __name__ == "__main__":
     unittest.main()
