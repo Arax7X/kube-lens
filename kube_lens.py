@@ -161,6 +161,12 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} runs without a seccomp filter",
                     "Use RuntimeDefault.",
                 ))
+            if "memory" not in _mapping(_mapping(container.get("resources")).get("limits")):
+                findings.append(finding(
+                    "low", f"{location}.resources.limits.memory",
+                    f"{name} has no memory limit",
+                    "Set a limit so one workload cannot use up the node.",
+                ))
             capabilities = _mapping(security_context.get("capabilities"))
             added = capabilities.get("add") or []
             if added:

@@ -33,6 +33,7 @@ class KubeLensTests(unittest.TestCase):
                 "containers": [{
                     "name": "app",
                     "image": "app@sha256:abc",
+                    "resources": {"limits": {"memory": "128Mi"}},
                     "securityContext": {
                         "privileged": False,
                         "runAsNonRoot": True,
@@ -115,6 +116,12 @@ class Seccomp(unittest.TestCase):
         pod = {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": "x:1", "securityContext": {"seccompProfile": {"type": "Unconfined"}}}]}}
         report = kube_lens.audit_document(pod, "p.yaml")
         self.assertIn("seccomp", " ".join(f["evidence"] for f in report["findings"]))
+
+class MemoryLimit(unittest.TestCase):
+    def test_rule(self):
+        pod = {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": "x:1"}]}}
+        report = kube_lens.audit_document(pod, "p.yaml")
+        self.assertIn("a has no memory limit", [f["evidence"] for f in report["findings"]])
 
 
 if __name__ == "__main__":

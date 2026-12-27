@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flags containers without a memory limit.
 - Flags `seccompProfile: Unconfined`.
 - Flags `hostPort`.
 - Flags passwords and tokens written into `env` values, without printing them.
