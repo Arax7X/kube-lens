@@ -74,6 +74,12 @@ class Regressions(unittest.TestCase):
             found = kube_lens.audit_document({"kind": "Pod", "spec": spec}, "x")["findings"]
             self.assertEqual(found[0]["severity"], "high", path)
 
+    def test_cap_prefix(self):
+        spec = {"containers": [{"name": "a", "image": "a:1",
+                                "securityContext": {"capabilities": {"add": ["CAP_SYS_ADMIN"]}}}]}
+        found = kube_lens.audit_document({"kind": "Pod", "spec": spec}, "x")["findings"]
+        self.assertIn("high", [f["severity"] for f in found if "capabilities" in f["evidence"]])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `CAP_SYS_ADMIN` counts the same as `SYS_ADMIN`
 - Runtime sockets, /proc, /run and paths with a trailing slash are high risk
 
 ## 0.1.0
