@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--ignore TEXT` leaves out accepted findings.
 - Settings such as `TOKEN_EXPIRY` are no longer reported as secrets.
 - Flags containers without a memory limit.
 - Flags `seccompProfile: Unconfined`.

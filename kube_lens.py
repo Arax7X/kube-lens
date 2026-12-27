@@ -218,6 +218,8 @@ def main(argv=None) -> int:
     parser.add_argument("--json", action="store_true", dest="as_json")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
+    parser.add_argument("--ignore", action="append", default=[], metavar="TEXT",
+                        help="leave out findings whose path or evidence contains TEXT (repeatable)")
     args = parser.parse_args(argv)
 
     reports = []
@@ -240,6 +242,17 @@ def main(argv=None) -> int:
         print(f"Error: {error}", file=sys.stderr)
         return 2
 
+    if args.ignore:
+        ignored = 0
+        for report in reports:
+            kept = [f for f in report["findings"]
+                    if not any(text in f"{f['path']} {f['evidence']}" for text in args.ignore if text)]
+            removed = len(report["findings"]) - len(kept)
+            if removed:
+                ignored += removed
+                report["findings"] = kept
+                report["score"] = max(0, 100 - sum({"high": 15, "medium": 8, "low": 3}[f["severity"]] for f in kept))
+        print(f"Ignored {ignored} finding(s)", file=sys.stderr)
     if args.as_json:
         print(json.dumps(reports, indent=2))
     else:
