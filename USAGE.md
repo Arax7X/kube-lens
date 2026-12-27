@@ -31,3 +31,11 @@ python3 -m py_compile kube_lens.py
 ## Newer checks
 
 Also flags secrets written into `env` values, `hostPort` and `seccompProfile: Unconfined`.
+
+## In pipelines
+
+```sh
+kube-lens deploy/ --fail-on medium
+```
+
+`--fail-on` sets the lowest severity that gives exit status 1: high (default), medium, low or never.
