@@ -130,7 +130,13 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} does not require a non-root user",
                     "Set runAsNonRoot: true and runAsUser to a dedicated UID.",
                 ))
-            capabilities = security_context.get("capabilities") or {}
+            if security_context.get("runAsUser", pod_security.get("runAsUser")) == 0:
+                findings.append(finding(
+                    "high", f"{location}.securityContext.runAsUser",
+                    f"{name} runs as user 0",
+                    "Run as a dedicated non-root UID.",
+                ))
+            capabilities = _mapping(security_context.get("capabilities"))
             added = capabilities.get("add") or []
             if added:
                 findings.append(finding(

@@ -80,6 +80,14 @@ class Regressions(unittest.TestCase):
         found = kube_lens.audit_document({"kind": "Pod", "spec": spec}, "x")["findings"]
         self.assertIn("high", [f["severity"] for f in found if "capabilities" in f["evidence"]])
 
+    def found_in(self, spec, kind="Pod"):
+        document = {"kind": kind, "spec": spec}
+        return [f["evidence"] for f in kube_lens.audit_document(document, "x")["findings"]]
+
+    def test_user_zero(self):
+        spec = {"securityContext": {"runAsUser": 0}, "containers": [{"name": "a", "image": "a:1"}]}
+        self.assertIn("a runs as user 0", self.found_in(spec))
+
 
 if __name__ == "__main__":
     unittest.main()
