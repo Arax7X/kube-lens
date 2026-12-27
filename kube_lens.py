@@ -14,22 +14,34 @@ def finding(severity: str, path: str, evidence: str, recommendation: str) -> dic
     }
 
 
+def _mapping(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
 def walk_pods(document: dict):
     kind = document.get("kind")
-    spec = document.get("spec")
-    if not isinstance(spec, dict):
+    if kind == "List" or (str(kind).endswith("List") and "items" in document):
+        for item in document.get("items") or []:
+            yield from walk_pods(_mapping(item))
         return
+    spec = _mapping(document.get("spec"))
     if kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job"}:
-        template = spec.get("template")
-        if isinstance(template, dict):
-            spec = template.get("spec", {})
-    if kind == "CronJob":
-        job_spec = spec.get("jobTemplate", {}).get("spec", {})
-        spec = job_spec.get("template", {}).get("spec", {})
-    if kind == "Pod":
-        spec = spec
-    if isinstance(spec, dict):
+        spec = _mapping(_mapping(spec.get("template")).get("spec"))
+    elif kind == "CronJob":
+        job = _mapping(_mapping(spec.get("jobTemplate")).get("spec"))
+        spec = _mapping(_mapping(job.get("template")).get("spec"))
+    elif kind != "Pod":
+        return
+    if spec:
         yield spec
+
+
+def unpinned(image: str) -> bool:
+    """No digest, and no tag other than latest. A registry port is not a tag."""
+    if "@" in image:
+        return False
+    _, colon, tag = image.rsplit("/", 1)[-1].partition(":")
+    return not colon or tag == "latest"
 
 
 def audit_document(document: dict, source: str) -> dict:
@@ -59,7 +71,7 @@ def audit_document(document: dict, source: str) -> dict:
                 "Disable host IPC namespace access unless strictly required.",
             ))
 
-        for volume in pod_spec.get("volumes", []) or []:
+        for volume in map(_mapping, pod_spec.get("volumes") or []):
             host_path = volume.get("hostPath")
             if isinstance(host_path, dict):
                 path = host_path.get("path", "")
@@ -70,25 +82,27 @@ def audit_document(document: dict, source: str) -> dict:
                     "Use a scoped volume or projected service data instead of host filesystem paths.",
                 ))
 
-        containers = list(pod_spec.get("initContainers", []) or []) + list(pod_spec.get("containers", []) or [])
+        pod_security = _mapping(pod_spec.get("securityContext"))
+        containers = [_mapping(c) for key in ("initContainers", "containers")
+                      for c in pod_spec.get(key) or []]
         for container_index, container in enumerate(containers):
             location = f"{prefix}.containers[{container_index}]"
             name = container.get("name", "unnamed")
-            image = container.get("image", "")
+            image = str(container.get("image") or "")
             if not image:
                 findings.append(finding(
                     "medium", f"{location}.image",
                     f"{name} has no image",
                     "Define an explicit container image.",
                 ))
-            elif image.endswith(":latest") or ":" not in image:
+            elif unpinned(image):
                 findings.append(finding(
                     "medium", f"{location}.image",
                     f"Unpinned image: {image}",
                     "Pin images by digest or supported immutable tag.",
                 ))
 
-            security_context = container.get("securityContext") or {}
+            security_context = _mapping(container.get("securityContext"))
             if security_context.get("privileged") is True:
                 findings.append(finding(
                     "high", f"{location}.securityContext.privileged",
@@ -107,7 +121,7 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} does not use a read-only root filesystem",
                     "Set readOnlyRootFilesystem: true and mount writable volumes explicitly.",
                 ))
-            if security_context.get("runAsNonRoot") is not True:
+            if security_context.get("runAsNonRoot", pod_security.get("runAsNonRoot")) is not True:
                 findings.append(finding(
                     "medium", f"{location}.securityContext.runAsNonRoot",
                     f"{name} does not require a non-root user",
@@ -117,7 +131,7 @@ def audit_document(document: dict, source: str) -> dict:
             added = capabilities.get("add") or []
             if added:
                 findings.append(finding(
-                    "high" if any(cap.upper() in {"SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"} for cap in added) else "medium",
+                    "high" if any(str(cap).upper() in {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"} for cap in added) else "medium",
                     f"{location}.securityContext.capabilities.add",
                     f"{name} adds capabilities: {', '.join(map(str, added))}",
                     "Remove unnecessary Linux capabilities and use the least-privilege set.",
@@ -135,7 +149,10 @@ def read_yaml(path: Path) -> list:
     except ImportError:
         raise RuntimeError("PyYAML is required; install it with pip install pyyaml")
     with path.open("r", encoding="utf-8") as handle:
-        documents = list(yaml.safe_load_all(handle))
+        try:
+            documents = list(yaml.safe_load_all(handle))
+        except yaml.YAMLError as error:
+            raise ValueError(f"{path}: invalid YAML: {error}") from None
     return [document for document in documents if isinstance(document, dict)]
 
 
@@ -163,7 +180,7 @@ def main() -> int:
             })
     except (OSError, ValueError, RuntimeError) as error:
         print(f"Error: {error}", file=sys.stderr)
-        return 1
+        return 2
 
     if args.as_json:
         print(json.dumps(reports, indent=2))

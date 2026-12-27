@@ -45,6 +45,29 @@ class KubeLensTests(unittest.TestCase):
         report = kube_lens.audit_document(document, "test.yaml")
         self.assertEqual(report["findings"], [])
 
+class Regressions(unittest.TestCase):
+    def evidence(self, document):
+        return " | ".join(f["evidence"] for f in kube_lens.audit_document(document, "x")["findings"])
+
+    def pod(self, image="app:1.0", **spec):
+        return {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": image}], **spec}}
+
+    def test_registry_port_is_not_a_tag(self):
+        self.assertIn("Unpinned", self.evidence(self.pod("registry:5000/app")))
+        self.assertNotIn("Unpinned", self.evidence(self.pod("registry:5000/app:1.2")))
+
+    def test_pod_level_non_root_counts(self):
+        document = self.pod(securityContext={"runAsNonRoot": True})
+        self.assertNotIn("non-root", self.evidence(document))
+
+    def test_list_is_opened(self):
+        document = {"kind": "List", "items": [self.pod(hostNetwork=True)]}
+        self.assertIn("hostNetwork", self.evidence(document))
+
+    def test_empty_values_do_not_crash(self):
+        kube_lens.audit_document({"kind": "CronJob", "spec": {"jobTemplate": None}}, "x")
+        kube_lens.audit_document({"kind": "Pod", "spec": {"containers": [None], "volumes": [None]}}, "x")
+
 
 if __name__ == "__main__":
     unittest.main()
