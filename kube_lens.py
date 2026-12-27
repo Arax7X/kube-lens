@@ -148,6 +148,12 @@ def audit_document(document: dict, source: str) -> dict:
                         f"{name} has {label} written in the manifest",
                         "Read it from a Secret with valueFrom.secretKeyRef.",
                     ))
+            if any(_mapping(port).get("hostPort") for port in container.get("ports") or []):
+                findings.append(finding(
+                    "medium", f"{location}.ports.hostPort",
+                    f"{name} opens a port on the node",
+                    "Expose it through a Service instead.",
+                ))
             capabilities = _mapping(security_context.get("capabilities"))
             added = capabilities.get("add") or []
             if added:

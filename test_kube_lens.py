@@ -104,6 +104,12 @@ class PlainSecret(unittest.TestCase):
         report = kube_lens.audit_document(pod, "p.yaml")
         self.assertIn("DB_PASSWORD written", " ".join(f["evidence"] for f in report["findings"]))
 
+class HostPort(unittest.TestCase):
+    def test_rule(self):
+        pod = {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": "x:1", "ports": [{"hostPort": 80}]}]}}
+        report = kube_lens.audit_document(pod, "p.yaml")
+        self.assertIn("port on the node", " ".join(f["evidence"] for f in report["findings"]))
+
 
 if __name__ == "__main__":
     unittest.main()
