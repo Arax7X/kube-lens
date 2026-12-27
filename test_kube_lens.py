@@ -136,6 +136,12 @@ class FailOn(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             kube_lens.main(["--fail-on", "sometimes", "x"])
 
+class Folders(unittest.TestCase):
+    def test_empty_folder_is_an_error(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder, self.assertRaises(ValueError):
+            kube_lens.expand([folder])
+
 
 if __name__ == "__main__":
     unittest.main()
