@@ -76,7 +76,10 @@ def audit_document(document: dict, source: str) -> dict:
             if isinstance(host_path, dict):
                 path = host_path.get("path", "")
                 findings.append(finding(
-                    "high" if path in {"/", "/etc", "/var/run", "/var/run/docker.sock"} else "medium",
+                    "high" if (str(path).rstrip("/") or "/") in {
+                        "/", "/etc", "/proc", "/var/run", "/run", "/var/lib/kubelet", "/var/run/docker.sock",
+                        "/run/docker.sock", "/run/containerd/containerd.sock",
+                    } else "medium",
                     f"{prefix}.volumes.{volume.get('name', 'unnamed')}",
                     f"hostPath mount: {path}",
                     "Use a scoped volume or projected service data instead of host filesystem paths.",

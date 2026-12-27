@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Runtime sockets, /proc, /run and paths with a trailing slash are high risk
+
 ## 0.1.0
 
 - Initial Kubernetes manifest risk auditor

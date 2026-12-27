@@ -68,6 +68,12 @@ class Regressions(unittest.TestCase):
         kube_lens.audit_document({"kind": "CronJob", "spec": {"jobTemplate": None}}, "x")
         kube_lens.audit_document({"kind": "Pod", "spec": {"containers": [None], "volumes": [None]}}, "x")
 
+    def test_runtime_socket_paths(self):
+        for path in ("/run/containerd/containerd.sock", "/etc/"):
+            spec = {"volumes": [{"name": "v", "hostPath": {"path": path}}]}
+            found = kube_lens.audit_document({"kind": "Pod", "spec": spec}, "x")["findings"]
+            self.assertEqual(found[0]["severity"], "high", path)
+
 
 if __name__ == "__main__":
     unittest.main()
