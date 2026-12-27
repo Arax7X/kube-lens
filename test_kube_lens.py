@@ -123,6 +123,13 @@ class MemoryLimit(unittest.TestCase):
         report = kube_lens.audit_document(pod, "p.yaml")
         self.assertIn("a has no memory limit", [f["evidence"] for f in report["findings"]])
 
+class Settings(unittest.TestCase):
+    def test_case(self):
+        env = [{"name": "TOKEN_EXPIRY", "value": "3600"}, {"name": "PASSWORD_POLICY", "value": "strict"}]
+        pod = {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": "x:1", "env": env}]}}
+        report = kube_lens.audit_document(pod, "p.yaml")
+        self.assertNotIn("written in the manifest", " ".join(f["evidence"] for f in report["findings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

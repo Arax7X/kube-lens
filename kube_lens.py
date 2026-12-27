@@ -142,7 +142,7 @@ def audit_document(document: dict, source: str) -> dict:
                 label = str(variable.get("name", ""))
                 words = label.upper().split("_")
                 secret = {"PASSWORD", "PASSWD", "SECRET", "TOKEN", "APIKEY"} & set(words)
-                if secret and variable.get("value") and words[-1] not in {"FILE", "PATH", "NAME", "URL"}:
+                if secret and variable.get("value") and words[-1] not in {"FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
                     findings.append(finding(
                         "high", f"{location}.env.{label}",
                         f"{name} has {label} written in the manifest",
