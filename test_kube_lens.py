@@ -98,6 +98,12 @@ class Regressions(unittest.TestCase):
         spec = {"ephemeralContainers": [{"name": "debug", "image": "a:1", "securityContext": {"privileged": True}}]}
         self.assertIn("debug is privileged", self.found_in(spec))
 
+class PlainSecret(unittest.TestCase):
+    def test_rule(self):
+        pod = {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": "x:1", "env": [{"name": "DB_PASSWORD", "value": "hunter2"}]}]}}
+        report = kube_lens.audit_document(pod, "p.yaml")
+        self.assertIn("DB_PASSWORD written", " ".join(f["evidence"] for f in report["findings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

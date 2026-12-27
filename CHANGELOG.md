@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flags passwords and tokens written into `env` values, without printing them.
 - Ephemeral containers are checked
 - ReplicationController and PodTemplate are checked instead of passing silently
 - A container that runs as user 0 is reported

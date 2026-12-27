@@ -138,6 +138,16 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} runs as user 0",
                     "Run as a dedicated non-root UID.",
                 ))
+            for variable in map(_mapping, container.get("env") or []):
+                label = str(variable.get("name", ""))
+                words = label.upper().split("_")
+                secret = {"PASSWORD", "PASSWD", "SECRET", "TOKEN", "APIKEY"} & set(words)
+                if secret and variable.get("value") and words[-1] not in {"FILE", "PATH", "NAME", "URL"}:
+                    findings.append(finding(
+                        "high", f"{location}.env.{label}",
+                        f"{name} has {label} written in the manifest",
+                        "Read it from a Secret with valueFrom.secretKeyRef.",
+                    ))
             capabilities = _mapping(security_context.get("capabilities"))
             added = capabilities.get("add") or []
             if added:
