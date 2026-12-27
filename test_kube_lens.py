@@ -130,6 +130,12 @@ class Settings(unittest.TestCase):
         report = kube_lens.audit_document(pod, "p.yaml")
         self.assertNotIn("written in the manifest", " ".join(f["evidence"] for f in report["findings"]))
 
+class FailOn(unittest.TestCase):
+    def test_option_is_checked(self):
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            kube_lens.main(["--fail-on", "sometimes", "x"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -196,11 +196,13 @@ def read_yaml(path: Path) -> list:
     return [document for document in documents if isinstance(document, dict)]
 
 
-def main() -> int:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline Kubernetes manifest risk auditor.")
     parser.add_argument("files", nargs="+")
     parser.add_argument("--json", action="store_true", dest="as_json")
-    args = parser.parse_args()
+    parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
+                        help="lowest severity that gives exit status 1")
+    args = parser.parse_args(argv)
 
     reports = []
     try:
@@ -232,11 +234,9 @@ def main() -> int:
             for item in report["findings"]:
                 print(f"  [{item['severity']}] {item['path']} — {item['evidence']}")
                 print(f"    {item['recommendation']}")
-    return 1 if any(
-        item["severity"] == "high"
-        for report in reports
-        for item in report["findings"]
-    ) else 0
+    levels = {"high": {"high"}, "medium": {"high", "medium"},
+              "low": {"high", "medium", "low"}, "never": set()}[args.fail_on]
+    return 1 if any(item["severity"] in levels for item in [item for report in reports for item in report["findings"]]) else 0
 
 
 if __name__ == "__main__":
