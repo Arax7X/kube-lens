@@ -25,7 +25,9 @@ def walk_pods(document: dict):
             yield from walk_pods(_mapping(item))
         return
     spec = _mapping(document.get("spec"))
-    if kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job"}:
+    if kind == "PodTemplate":
+        spec = _mapping(_mapping(document.get("template")).get("spec"))
+    elif kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job", "ReplicationController"}:
         spec = _mapping(_mapping(spec.get("template")).get("spec"))
     elif kind == "CronJob":
         job = _mapping(_mapping(spec.get("jobTemplate")).get("spec"))

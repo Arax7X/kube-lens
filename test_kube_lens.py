@@ -88,6 +88,12 @@ class Regressions(unittest.TestCase):
         spec = {"securityContext": {"runAsUser": 0}, "containers": [{"name": "a", "image": "a:1"}]}
         self.assertIn("a runs as user 0", self.found_in(spec))
 
+    def test_more_workload_kinds(self):
+        pod = {"spec": {"hostPID": True}}
+        self.assertIn("hostPID is enabled", self.found_in({"template": pod}, "ReplicationController"))
+        found = kube_lens.audit_document({"kind": "PodTemplate", "template": pod}, "x")
+        self.assertTrue(found["findings"])
+
 
 if __name__ == "__main__":
     unittest.main()
