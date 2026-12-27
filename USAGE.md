@@ -27,3 +27,7 @@ KubeLens reads manifests locally and does not contact a Kubernetes cluster.
 python3 -m unittest test_kube_lens.py
 python3 -m py_compile kube_lens.py
 ```
+
+## Newer checks
+
+Also flags secrets written into `env` values, `hostPort` and `seccompProfile: Unconfined`.
