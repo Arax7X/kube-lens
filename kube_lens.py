@@ -154,6 +154,13 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} opens a port on the node",
                     "Expose it through a Service instead.",
                 ))
+            profile = security_context.get("seccompProfile", pod_security.get("seccompProfile"))
+            if _mapping(profile).get("type") == "Unconfined":
+                findings.append(finding(
+                    "high", f"{location}.securityContext.seccompProfile",
+                    f"{name} runs without a seccomp filter",
+                    "Use RuntimeDefault.",
+                ))
             capabilities = _mapping(security_context.get("capabilities"))
             added = capabilities.get("add") or []
             if added:
