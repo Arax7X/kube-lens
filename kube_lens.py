@@ -200,6 +200,13 @@ def read_yaml(path: Path) -> list:
     return [document for document in documents if isinstance(document, dict)]
 
 
+def has_content(path: Path) -> bool:
+    """False for a file that holds only comments and document markers."""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return any(line.strip() not in {"", "---", "..."} and not line.lstrip().startswith("#")
+               for line in lines)
+
+
 def expand(names):
     """Files as given, and every matching file inside any folder."""
     found = []
@@ -209,7 +216,7 @@ def expand(names):
             found.append(name)
             continue
         inside = sorted(str(p) for p in path.rglob("*")
-                        if p.is_file() and (p.suffix in {".yml", ".yaml"}))
+                        if p.is_file() and (p.suffix in {".yml", ".yaml"}) and has_content(p))
         if not inside:
             raise ValueError(f"no YAML files in {name}")
         found += inside

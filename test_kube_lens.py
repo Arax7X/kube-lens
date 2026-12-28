@@ -165,5 +165,14 @@ class WorkloadNames(unittest.TestCase):
         found = kube_lens.audit_document(document, "x")["findings"]
         self.assertEqual(found[0]["path"], "Deployment/web podSpec[0].hostPID")
 
+class EmptyInFolder(unittest.TestCase):
+    def test_a_comment_only_file_does_not_stop_a_folder_scan(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "empty.yaml").write_text("# nothing yet\n---\n")
+            Path(folder, "pod.yaml").write_text("kind: Pod\n")
+            self.assertEqual(kube_lens.expand([folder]), [str(Path(folder, "pod.yaml"))])
+
 if __name__ == "__main__":
     unittest.main()
