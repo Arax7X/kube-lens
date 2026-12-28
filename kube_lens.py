@@ -25,6 +25,7 @@ def walk_pods(document: dict):
             yield from walk_pods(_mapping(item))
         return
     spec = _mapping(document.get("spec"))
+    name = _mapping(document.get("metadata")).get("name")
     if kind == "PodTemplate":
         spec = _mapping(_mapping(document.get("template")).get("spec"))
     elif kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job", "ReplicationController"}:
@@ -35,7 +36,7 @@ def walk_pods(document: dict):
     elif kind != "Pod":
         return
     if spec:
-        yield spec
+        yield (f"{kind}/{name} " if name else ""), spec
 
 
 def unpinned(image: str) -> bool:
@@ -52,8 +53,8 @@ def audit_document(document: dict, source: str) -> dict:
     if not pods:
         return {"file": source, "score": 100, "findings": []}
 
-    for pod_index, pod_spec in enumerate(pods):
-        prefix = f"podSpec[{pod_index}]"
+    for pod_index, (owner, pod_spec) in enumerate(pods):
+        prefix = f"{owner}podSpec[{pod_index}]"
         if pod_spec.get("hostNetwork") is True:
             findings.append(finding(
                 "high", f"{prefix}.hostNetwork",

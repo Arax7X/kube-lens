@@ -158,5 +158,12 @@ class NumericUser(unittest.TestCase):
             found = [f["evidence"] for f in kube_lens.audit_document(pod, "p")["findings"]]
             self.assertEqual("a does not require a non-root user" in found, expected, user)
 
+class WorkloadNames(unittest.TestCase):
+    def test_findings_say_which_workload(self):
+        document = {"kind": "Deployment", "metadata": {"name": "web"},
+                    "spec": {"template": {"spec": {"hostPID": True}}}}
+        found = kube_lens.audit_document(document, "x")["findings"]
+        self.assertEqual(found[0]["path"], "Deployment/web podSpec[0].hostPID")
+
 if __name__ == "__main__":
     unittest.main()

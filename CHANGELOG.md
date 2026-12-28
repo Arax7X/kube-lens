@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Findings name the workload, such as `Deployment/web`, so files with several documents can be told apart.
 - A container with a numeric `runAsUser` above 0 is no longer reported as possibly running as root.
 - `--ignore TEXT` leaves out accepted findings.
 - Settings such as `TOKEN_EXPIRY` are no longer reported as secrets.
