@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A container with a numeric `runAsUser` above 0 is no longer reported as possibly running as root.
 - `--ignore TEXT` leaves out accepted findings.
 - Settings such as `TOKEN_EXPIRY` are no longer reported as secrets.
 - Flags containers without a memory limit.

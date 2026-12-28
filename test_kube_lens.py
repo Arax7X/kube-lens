@@ -150,5 +150,13 @@ class Ignore(unittest.TestCase):
         self.assertNotIn("Ignored 1", err.getvalue())
 
 
+class NumericUser(unittest.TestCase):
+    def test_a_user_above_zero_is_not_root(self):
+        for user, expected in [(1000, False), (0, True), (None, True)]:
+            pod = {"kind": "Pod", "spec": {"securityContext": {"runAsUser": user},
+                                           "containers": [{"name": "a", "image": "x:1"}]}}
+            found = [f["evidence"] for f in kube_lens.audit_document(pod, "p")["findings"]]
+            self.assertEqual("a does not require a non-root user" in found, expected, user)
+
 if __name__ == "__main__":
     unittest.main()

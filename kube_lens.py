@@ -126,13 +126,16 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} does not use a read-only root filesystem",
                     "Set readOnlyRootFilesystem: true and mount writable volumes explicitly.",
                 ))
-            if security_context.get("runAsNonRoot", pod_security.get("runAsNonRoot")) is not True:
+            user = security_context.get("runAsUser", pod_security.get("runAsUser"))
+            # A numeric user above 0 is already not root.
+            if (security_context.get("runAsNonRoot", pod_security.get("runAsNonRoot")) is not True
+                    and not (isinstance(user, int) and user > 0)):
                 findings.append(finding(
                     "medium", f"{location}.securityContext.runAsNonRoot",
                     f"{name} does not require a non-root user",
                     "Set runAsNonRoot: true and runAsUser to a dedicated UID.",
                 ))
-            if security_context.get("runAsUser", pod_security.get("runAsUser")) == 0:
+            if user == 0:
                 findings.append(finding(
                     "high", f"{location}.securityContext.runAsUser",
                     f"{name} runs as user 0",
