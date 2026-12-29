@@ -63,3 +63,12 @@ Use `-` as the file name:
 ```sh
 helm template ./chart | python3 kube_lens.py -
 ```
+
+## Install as a command
+
+```sh
+pipx install git+https://github.com/Arax7X/kube-lens
+kube-lens --help
+```
+
+`pip install` works too, inside a virtual environment.
