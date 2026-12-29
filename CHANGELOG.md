@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A password written inside a URL, such as `postgres://app:...@db`, is reported without printing it.
 - `API_KEY`, `ACCESS_KEY` and `PRIVATE_KEY` written in `env` are reported, and a `$(OTHER)` reference no longer is.
 - A comment-only YAML file inside a folder no longer stops the whole scan.
 - Findings name the workload, such as `Deployment/web`, so files with several documents can be told apart.

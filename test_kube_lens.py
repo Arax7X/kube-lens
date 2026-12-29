@@ -189,6 +189,16 @@ class EnvSecrets(unittest.TestCase):
     def test_a_reference_to_another_variable_is_not_a_secret(self):
         self.assertFalse(self.evidence("REDIS_PASSWORD", "$(REDIS_PW)"))
         self.assertTrue(self.evidence("REDIS_PASSWORD", "abc$(SUFFIX)"))
+class UrlPasswords(unittest.TestCase):
+    evidence = EnvSecrets.evidence
+
+    def test_a_password_inside_a_url(self):
+        for url in ("postgres://app:notreal@db:5432/app", "redis://:notreal@cache:6379"):
+            found = self.evidence("DATABASE_URL", url)
+            self.assertEqual(found, ["a has a password inside the URL in DATABASE_URL"], url)
+            self.assertNotIn("notreal", found[0])
+        for url in ("postgres://app:$(DB_PASSWORD)@db/app", "https://api.test:8443/a@b", "redis://cache:6379"):
+            self.assertFalse(self.evidence("DATABASE_URL", url), url)
 
 if __name__ == "__main__":
     unittest.main()

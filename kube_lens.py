@@ -19,6 +19,10 @@ def _mapping(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+# scheme://user:password@host, as in postgres://app:pw@db/app
+URL_PASSWORD = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@]*:([^/\s@]+)@")
+
+
 def walk_pods(document: dict):
     kind = document.get("kind")
     if kind == "List" or (str(kind).endswith("List") and "items" in document):
@@ -158,6 +162,15 @@ def audit_document(document: dict, source: str) -> dict:
                         "high", f"{location}.env.{label}",
                         f"{name} has {label} written in the manifest",
                         "Read it from a Secret with valueFrom.secretKeyRef.",
+                    ))
+            for variable in map(_mapping, container.get("env") or []):
+                password = URL_PASSWORD.match(str(variable.get("value") or ""))
+                if password and not password.group(1).startswith("$"):
+                    label = str(variable.get("name", ""))
+                    findings.append(finding(
+                        "high", f"{location}.env.{label}",
+                        f"{name} has a password inside the URL in {label}",
+                        "Keep the whole URL in a Secret and read it with valueFrom.secretKeyRef.",
                     ))
             if any(_mapping(port).get("hostPort") for port in container.get("ports") or []):
                 findings.append(finding(
