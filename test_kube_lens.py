@@ -254,5 +254,22 @@ class WrongTypeTests(unittest.TestCase):
             kube_lens.audit_document(document, "f")
 
 
+class MarkdownTests(unittest.TestCase):
+    def output(self, *flags):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "m.yaml"
+            target.write_text('kind: Pod\nmetadata:\n  name: a\nspec:\n  hostPID: true\n  containers:\n  - name: c\n    image: nginx\n', encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                kube_lens.main([str(target), *flags])
+        return out.getvalue()
+
+    def test_table(self):
+        out = self.output("--markdown")
+        self.assertTrue(out.startswith("| Severity | Where |"), out)
+        self.assertGreater(len(out.splitlines()), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

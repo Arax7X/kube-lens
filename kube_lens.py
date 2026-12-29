@@ -283,10 +283,28 @@ def expand(names):
     return found
 
 
+def rows(reports):
+    """(file, line or None, place, finding) for each finding."""
+    for report in reports:
+        for item in report["findings"]:
+            yield report["file"], None, f"{report['file']} {item['path']}", item
+
+
+def markdown(found):
+    cell = lambda text: str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    table = [f"| {item['severity']} | {cell(place)} | {cell(item['evidence'])} | {cell(item['recommendation'])} |"
+             for _, _, place, item in found]
+    if not table:
+        return "No risky patterns found."
+    return "\n".join(["| Severity | Where | Finding | What to do |", "|---|---|---|---|", *table])
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Offline Kubernetes manifest risk auditor.")
     parser.add_argument("files", nargs="+")
-    parser.add_argument("--json", action="store_true", dest="as_json")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", dest="as_json")
+    output.add_argument("--markdown", action="store_true", help="a table for pull requests and reports")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
     parser.add_argument("--ignore", action="append", default=[], metavar="TEXT",
@@ -335,6 +353,8 @@ def main(argv=None) -> int:
         print(f"Ignored {ignored} finding(s)", file=sys.stderr)
     if args.as_json:
         print(json.dumps(reports, indent=2))
+    elif args.markdown:
+        print(markdown(rows(reports)))
     else:
         for report in reports:
             print(f"{report['file']}: score {report['score']}/100")
