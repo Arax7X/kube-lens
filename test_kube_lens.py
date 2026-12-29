@@ -199,6 +199,13 @@ class UrlPasswords(unittest.TestCase):
             self.assertNotIn("notreal", found[0])
         for url in ("postgres://app:$(DB_PASSWORD)@db/app", "https://api.test:8443/a@b", "redis://cache:6379"):
             self.assertFalse(self.evidence("DATABASE_URL", url), url)
+class OtherWorkloads(unittest.TestCase):
+    def test_rollouts_and_deployment_configs_are_read(self):
+        for kind in ("Rollout", "DeploymentConfig"):
+            document = {"kind": kind, "metadata": {"name": "w"},
+                        "spec": {"template": {"spec": {"hostPID": True}}}}
+            found = kube_lens.audit_document(document, "x")["findings"]
+            self.assertEqual([f["path"] for f in found], [f"{kind}/w podSpec[0].hostPID"])
 
 if __name__ == "__main__":
     unittest.main()

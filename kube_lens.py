@@ -33,7 +33,9 @@ def walk_pods(document: dict):
     name = _mapping(document.get("metadata")).get("name")
     if kind == "PodTemplate":
         spec = _mapping(_mapping(document.get("template")).get("spec"))
-    elif kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job", "ReplicationController"}:
+    elif kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job", "ReplicationController",
+                  # OpenShift and Argo Rollouts use the same pod template.
+                  "DeploymentConfig", "Rollout"}:
         spec = _mapping(_mapping(spec.get("template")).get("spec"))
     elif kind == "CronJob":
         job = _mapping(_mapping(spec.get("jobTemplate")).get("spec"))
