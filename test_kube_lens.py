@@ -173,6 +173,22 @@ class EmptyInFolder(unittest.TestCase):
             Path(folder, "empty.yaml").write_text("# nothing yet\n---\n")
             Path(folder, "pod.yaml").write_text("kind: Pod\n")
             self.assertEqual(kube_lens.expand([folder]), [str(Path(folder, "pod.yaml"))])
+class EnvSecrets(unittest.TestCase):
+    def evidence(self, name, value):
+        pod = {"kind": "Pod", "spec": {"containers": [{"name": "a", "image": "x:1",
+                                                       "env": [{"name": name, "value": value}]}]}}
+        return [f["evidence"] for f in kube_lens.audit_document(pod, "p")["findings"]
+                if ".env." in f["path"]]
+
+    def test_api_and_private_keys_are_secrets(self):
+        for name in ("API_KEY", "OPENAI_API_KEY", "AWS_ACCESS_KEY", "SSH_PRIVATE_KEY"):
+            self.assertTrue(self.evidence(name, "not-a-real-value"), name)
+        self.assertFalse(self.evidence("PRIVATE_KEY", "/etc/tls/tls.key"))
+        self.assertFalse(self.evidence("SORT_KEY", "date"))
+
+    def test_a_reference_to_another_variable_is_not_a_secret(self):
+        self.assertFalse(self.evidence("REDIS_PASSWORD", "$(REDIS_PW)"))
+        self.assertTrue(self.evidence("REDIS_PASSWORD", "abc$(SUFFIX)"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -145,8 +146,14 @@ def audit_document(document: dict, source: str) -> dict:
             for variable in map(_mapping, container.get("env") or []):
                 label = str(variable.get("name", ""))
                 words = label.upper().split("_")
-                secret = {"PASSWORD", "PASSWD", "SECRET", "TOKEN", "APIKEY"} & set(words)
-                if secret and variable.get("value") and words[-1] not in {"FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
+                value = str(variable.get("value") or "")
+                secret = ({"PASSWORD", "PASSWD", "SECRET", "TOKEN", "APIKEY"} & set(words)
+                          # API_KEY and friends; a value that is a path names a key file.
+                          or (words[-2:] in (["API", "KEY"], ["ACCESS", "KEY"], ["PRIVATE", "KEY"])
+                              and not value.startswith("/")))
+                # "$(OTHER)" is filled in by Kubernetes from another variable.
+                reference = re.fullmatch(r"\$\([A-Za-z_][A-Za-z0-9_.-]*\)", value)
+                if secret and value and not reference and words[-1] not in {"FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
                     findings.append(finding(
                         "high", f"{location}.env.{label}",
                         f"{name} has {label} written in the manifest",
