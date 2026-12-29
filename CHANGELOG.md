@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--github` prints GitHub Actions annotations.
 - `--markdown` prints a table of findings.
 - A manifest with a wrong type, such as `rules: true`, no longer stops the audit with a crash.
 - One file that cannot be parsed, such as a Helm template, no longer stops the other files from being audited. Exit status is still 2.

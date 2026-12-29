@@ -271,5 +271,23 @@ class MarkdownTests(unittest.TestCase):
         self.assertGreater(len(out.splitlines()), 2)
 
 
+class AnnotationTests(unittest.TestCase):
+    def output(self, *flags):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "m.yaml"
+            target.write_text('kind: Pod\nmetadata:\n  name: a\nspec:\n  hostPID: true\n  containers:\n  - name: c\n    image: nginx\n', encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                kube_lens.main([str(target), *flags])
+        return out.getvalue()
+
+    def test_commands(self):
+        lines = self.output("--github").splitlines()
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertRegex(line, r"^::(error|warning|notice) file=[^\n]+::")
+
+
 if __name__ == "__main__":
     unittest.main()

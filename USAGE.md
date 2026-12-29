@@ -47,3 +47,7 @@ kube-lens deploy/ --fail-on medium
 ## Markdown report
 
 `--markdown` prints the findings as a table, ready for a pull request comment or a ticket.
+
+## GitHub annotations
+
+In a GitHub Actions step, `--github` marks each finding on the run and the pull request.
