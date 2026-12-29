@@ -228,6 +228,18 @@ class Access(unittest.TestCase):
         rule["apiGroups"] = ["*"]
         role["metadata"]["labels"] = {"kubernetes.io/bootstrapping": "rbac-defaults"}
         self.assertEqual(self.evidence(role), [])
+class OneBadFile(unittest.TestCase):
+    def test_the_rest_of_a_folder_is_still_audited(self):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "a.yaml").write_text("name: {{ .Release.Name }}\nspec: {{- toYaml . }}\n")
+            Path(folder, "b.yaml").write_text("kind: Pod\nspec:\n  hostPID: true\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+                status = kube_lens.main([folder, "--fail-on", "never"])
+            self.assertEqual(status, 2)
+            self.assertIn("hostPID is enabled", output.getvalue())
 
 if __name__ == "__main__":
     unittest.main()

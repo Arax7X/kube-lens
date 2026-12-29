@@ -290,12 +290,19 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     reports = []
+    failed = False
     try:
         for name in expand(args.files):
             path = Path(name)
-            documents = read_yaml(path)
-            if not documents:
-                raise ValueError(f"{path}: no YAML documents found")
+            # One unreadable file, such as a Helm template, must not hide the rest.
+            try:
+                documents = read_yaml(path)
+                if not documents:
+                    raise ValueError(f"{path}: no YAML documents found")
+            except (OSError, ValueError) as error:
+                print(f"Error: {error}", file=sys.stderr)
+                failed = True
+                continue
             combined_findings = []
             for document in documents:
                 combined_findings.extend(audit_document(document, str(path))["findings"])
@@ -307,6 +314,8 @@ def main(argv=None) -> int:
             })
     except (OSError, ValueError, RuntimeError) as error:
         print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if failed and not reports:
         return 2
 
     if args.ignore:
@@ -332,6 +341,9 @@ def main(argv=None) -> int:
                 print(f"    {item['recommendation']}")
     levels = {"high": {"high"}, "medium": {"high", "medium"},
               "low": {"high", "medium", "low"}, "never": set()}[args.fail_on]
+    # An unread file means the audit is incomplete, whatever the others showed.
+    if failed:
+        return 2
     return 1 if any(item["severity"] in levels for item in [item for report in reports for item in report["findings"]]) else 0
 
 

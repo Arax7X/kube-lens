@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- One file that cannot be parsed, such as a Helm template, no longer stops the other files from being audited. Exit status is still 2.
 - Flags roles that allow everything and bindings to `cluster-admin`.
 - Argo `Rollout` and OpenShift `DeploymentConfig` workloads are audited instead of scoring 100 unread.
 - A password written inside a URL, such as `postgres://app:...@db`, is reported without printing it.
