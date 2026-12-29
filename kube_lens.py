@@ -23,17 +23,21 @@ def _mapping(value) -> dict:
 URL_PASSWORD = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@]*:([^/\s@]+)@")
 
 
+def _list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
 def walk_pods(document: dict):
     kind = document.get("kind")
     if kind == "List" or (str(kind).endswith("List") and "items" in document):
-        for item in document.get("items") or []:
+        for item in _list(document.get("items")):
             yield from walk_pods(_mapping(item))
         return
     spec = _mapping(document.get("spec"))
     name = _mapping(document.get("metadata")).get("name")
     if kind == "PodTemplate":
         spec = _mapping(_mapping(document.get("template")).get("spec"))
-    elif kind in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job", "ReplicationController",
+    elif str(kind) in {"Deployment", "DaemonSet", "StatefulSet", "ReplicaSet", "Job", "ReplicationController",
                   # OpenShift and Argo Rollouts use the same pod template.
                   "DeploymentConfig", "Rollout"}:
         spec = _mapping(_mapping(spec.get("template")).get("spec"))
@@ -58,7 +62,7 @@ def audit_access(document: dict):
     """Findings for RBAC objects that hand out full control."""
     kind = document.get("kind")
     if str(kind).endswith("List"):
-        for item in document.get("items") or []:
+        for item in _list(document.get("items")):
             yield from audit_access(_mapping(item))
         return
     metadata = _mapping(document.get("metadata"))
@@ -66,20 +70,20 @@ def audit_access(document: dict):
     if _mapping(metadata.get("labels")).get("kubernetes.io/bootstrapping") == "rbac-defaults":
         return
     owner = f"{kind}/{metadata.get('name', 'unnamed')}"
-    if kind in {"Role", "ClusterRole"}:
-        for index, rule in enumerate(map(_mapping, document.get("rules") or [])):
-            groups = rule.get("apiGroups") or []
-            if ("*" in (rule.get("verbs") or []) and "*" in (rule.get("resources") or [])
+    if str(kind) in {"Role", "ClusterRole"}:
+        for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
+            groups = _list(rule.get("apiGroups"))
+            if ("*" in (_list(rule.get("verbs"))) and "*" in (_list(rule.get("resources")))
                     and ("*" in groups or "" in groups)):
                 yield finding(
                     "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
                     "Role allows every action on every resource",
                     "List only the verbs and resources the workload needs.",
                 )
-    elif kind in {"RoleBinding", "ClusterRoleBinding"}:
+    elif str(kind) in {"RoleBinding", "ClusterRoleBinding"}:
         if _mapping(document.get("roleRef")).get("name") != "cluster-admin":
             return
-        subjects = [_mapping(s) for s in document.get("subjects") or []]
+        subjects = [_mapping(s) for s in _list(document.get("subjects"))]
         names = [f"{s.get('kind')} {s.get('name')}" for s in subjects
                  if s.get("name") != "system:masters"]
         if names:
@@ -115,7 +119,7 @@ def audit_document(document: dict, source: str) -> dict:
                 "Disable host IPC namespace access unless strictly required.",
             ))
 
-        for volume in map(_mapping, pod_spec.get("volumes") or []):
+        for volume in map(_mapping, _list(pod_spec.get("volumes"))):
             host_path = volume.get("hostPath")
             if isinstance(host_path, dict):
                 path = host_path.get("path", "")
@@ -131,7 +135,7 @@ def audit_document(document: dict, source: str) -> dict:
 
         pod_security = _mapping(pod_spec.get("securityContext"))
         containers = [_mapping(c) for key in ("initContainers", "containers", "ephemeralContainers")
-                      for c in pod_spec.get(key) or []]
+                      for c in _list(pod_spec.get(key))]
         for container_index, container in enumerate(containers):
             location = f"{prefix}.containers[{container_index}]"
             name = container.get("name", "unnamed")
@@ -183,7 +187,7 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} runs as user 0",
                     "Run as a dedicated non-root UID.",
                 ))
-            for variable in map(_mapping, container.get("env") or []):
+            for variable in map(_mapping, _list(container.get("env"))):
                 label = str(variable.get("name", ""))
                 words = label.upper().split("_")
                 value = str(variable.get("value") or "")
@@ -199,7 +203,7 @@ def audit_document(document: dict, source: str) -> dict:
                         f"{name} has {label} written in the manifest",
                         "Read it from a Secret with valueFrom.secretKeyRef.",
                     ))
-            for variable in map(_mapping, container.get("env") or []):
+            for variable in map(_mapping, _list(container.get("env"))):
                 password = URL_PASSWORD.match(str(variable.get("value") or ""))
                 if password and not password.group(1).startswith("$"):
                     label = str(variable.get("name", ""))
@@ -208,7 +212,7 @@ def audit_document(document: dict, source: str) -> dict:
                         f"{name} has a password inside the URL in {label}",
                         "Keep the whole URL in a Secret and read it with valueFrom.secretKeyRef.",
                     ))
-            if any(_mapping(port).get("hostPort") for port in container.get("ports") or []):
+            if any(_mapping(port).get("hostPort") for port in _list(container.get("ports"))):
                 findings.append(finding(
                     "medium", f"{location}.ports.hostPort",
                     f"{name} opens a port on the node",
@@ -228,7 +232,7 @@ def audit_document(document: dict, source: str) -> dict:
                     "Set a limit so one workload cannot use up the node.",
                 ))
             capabilities = _mapping(security_context.get("capabilities"))
-            added = capabilities.get("add") or []
+            added = _list(capabilities.get("add"))
             if added:
                 findings.append(finding(
                     "high" if any(str(cap).upper().removeprefix("CAP_") in {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"} for cap in added) else "medium",

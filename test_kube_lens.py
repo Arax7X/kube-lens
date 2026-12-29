@@ -241,5 +241,18 @@ class OneBadFile(unittest.TestCase):
             self.assertEqual(status, 2)
             self.assertIn("hostPID is enabled", output.getvalue())
 
+
+class WrongTypeTests(unittest.TestCase):
+    def test_wrong_types_do_not_crash(self):
+        for document in (
+            {"kind": "Role", "rules": True},
+            {"kind": "List", "items": 5},
+            {"kind": {"a": 1}},
+            {"kind": "Pod", "spec": {"containers": 3, "volumes": 1}},
+            {"kind": "Pod", "spec": {"containers": [{"env": 2, "ports": 3}]}},
+        ):
+            kube_lens.audit_document(document, "f")
+
+
 if __name__ == "__main__":
     unittest.main()
