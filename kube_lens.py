@@ -54,11 +54,45 @@ def unpinned(image: str) -> bool:
     return not colon or tag == "latest"
 
 
+def audit_access(document: dict):
+    """Findings for RBAC objects that hand out full control."""
+    kind = document.get("kind")
+    if str(kind).endswith("List"):
+        for item in document.get("items") or []:
+            yield from audit_access(_mapping(item))
+        return
+    metadata = _mapping(document.get("metadata"))
+    # The cluster's own default roles show up in exports and cannot be changed.
+    if _mapping(metadata.get("labels")).get("kubernetes.io/bootstrapping") == "rbac-defaults":
+        return
+    owner = f"{kind}/{metadata.get('name', 'unnamed')}"
+    if kind in {"Role", "ClusterRole"}:
+        for index, rule in enumerate(map(_mapping, document.get("rules") or [])):
+            groups = rule.get("apiGroups") or []
+            if ("*" in (rule.get("verbs") or []) and "*" in (rule.get("resources") or [])
+                    and ("*" in groups or "" in groups)):
+                yield finding(
+                    "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
+                    "Role allows every action on every resource",
+                    "List only the verbs and resources the workload needs.",
+                )
+    elif kind in {"RoleBinding", "ClusterRoleBinding"}:
+        if _mapping(document.get("roleRef")).get("name") != "cluster-admin":
+            return
+        subjects = [_mapping(s) for s in document.get("subjects") or []]
+        names = [f"{s.get('kind')} {s.get('name')}" for s in subjects
+                 if s.get("name") != "system:masters"]
+        if names:
+            yield finding(
+                "high" if kind == "ClusterRoleBinding" else "medium", f"{owner} roleRef",
+                f"cluster-admin is given to {', '.join(names)}",
+                "Bind a role that holds only the permissions needed.",
+            )
+
+
 def audit_document(document: dict, source: str) -> dict:
-    findings = []
+    findings = list(audit_access(document))
     pods = list(walk_pods(document))
-    if not pods:
-        return {"file": source, "score": 100, "findings": []}
 
     for pod_index, (owner, pod_spec) in enumerate(pods):
         prefix = f"{owner}podSpec[{pod_index}]"

@@ -206,6 +206,28 @@ class OtherWorkloads(unittest.TestCase):
                         "spec": {"template": {"spec": {"hostPID": True}}}}
             found = kube_lens.audit_document(document, "x")["findings"]
             self.assertEqual([f["path"] for f in found], [f"{kind}/w podSpec[0].hostPID"])
+class Access(unittest.TestCase):
+    def evidence(self, document):
+        return [f["evidence"] for f in kube_lens.audit_document(document, "x")["findings"]]
+
+    def test_cluster_admin_bindings(self):
+        binding = {"kind": "ClusterRoleBinding", "metadata": {"name": "b"},
+                   "roleRef": {"name": "cluster-admin"},
+                   "subjects": [{"kind": "ServiceAccount", "name": "default"}]}
+        self.assertEqual(self.evidence(binding), ["cluster-admin is given to ServiceAccount default"])
+        self.assertEqual(self.evidence({"kind": "List", "items": [binding]}), self.evidence(binding))
+        binding["subjects"] = [{"kind": "Group", "name": "system:masters"}]
+        self.assertEqual(self.evidence(binding), [])
+
+    def test_wildcard_roles(self):
+        rule = {"apiGroups": ["*"], "resources": ["*"], "verbs": ["*"]}
+        role = {"kind": "ClusterRole", "metadata": {"name": "r"}, "rules": [rule]}
+        self.assertEqual(self.evidence(role), ["Role allows every action on every resource"])
+        rule["apiGroups"] = ["example.com"]
+        self.assertEqual(self.evidence(role), [])
+        rule["apiGroups"] = ["*"]
+        role["metadata"]["labels"] = {"kubernetes.io/bootstrapping": "rbac-defaults"}
+        self.assertEqual(self.evidence(role), [])
 
 if __name__ == "__main__":
     unittest.main()
