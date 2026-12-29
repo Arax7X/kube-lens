@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `-` reads from standard input.
 - `--sarif` writes a report for GitHub code scanning.
 - `--github` prints GitHub Actions annotations.
 - `--markdown` prints a table of findings.

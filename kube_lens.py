@@ -253,11 +253,11 @@ def read_yaml(path: Path) -> list:
         import yaml
     except ImportError:
         raise RuntimeError("PyYAML is required; install it with pip install pyyaml")
-    with path.open("r", encoding="utf-8") as handle:
-        try:
-            documents = list(yaml.safe_load_all(handle))
-        except yaml.YAMLError as error:
-            raise ValueError(f"{path}: invalid YAML: {error}") from None
+    text = sys.stdin.read() if str(path) == "-" else path.read_text(encoding="utf-8")
+    try:
+        documents = list(yaml.safe_load_all(text))
+    except yaml.YAMLError as error:
+        raise ValueError(f"{path}: invalid YAML: {error}") from None
     return [document for document in documents if isinstance(document, dict)]
 
 
