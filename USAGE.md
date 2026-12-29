@@ -51,3 +51,7 @@ kube-lens deploy/ --fail-on medium
 ## GitHub annotations
 
 In a GitHub Actions step, `--github` marks each finding on the run and the pull request.
+
+## GitHub code scanning
+
+`--sarif --fail-on never` writes SARIF 2.1.0 for your manifest files. Upload the file with `github/codeql-action/upload-sarif` to see findings under code scanning.
