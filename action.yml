@@ -1,0 +1,22 @@
+name: kube-lens
+description: Mark risky Kubernetes settings on a pull request
+inputs:
+  path:
+    description: File or folder to check
+    default: "."
+  fail-on:
+    description: Lowest severity that fails the step (high, medium, low or never)
+    default: high
+runs:
+  using: composite
+  steps:
+    - name: Install the YAML reader
+      shell: bash
+      run: python3 -m pip install --quiet --disable-pip-version-check pyyaml || python3 -c "import yaml"
+    - name: Check
+      shell: bash
+      env:
+        # Passed as variables so that input text is never run as shell code.
+        TARGET: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: python3 "$GITHUB_ACTION_PATH/kube_lens.py" --github --fail-on "$FAIL_ON" -- "$TARGET"

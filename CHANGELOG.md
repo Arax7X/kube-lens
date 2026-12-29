@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Can be used as a GitHub Action.
 - Can be installed with pipx or pip, which adds a `kube-lens` command.
 - `-` reads from standard input.
 - `--sarif` writes a report for GitHub code scanning.
