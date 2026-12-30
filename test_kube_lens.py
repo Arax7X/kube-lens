@@ -320,5 +320,33 @@ class StdinTests(unittest.TestCase):
         self.assertTrue(json.loads(out.getvalue())[0]["findings"])
 
 
+class BaselineTests(unittest.TestCase):
+    def test_known_findings_are_hidden_and_new_ones_are_not(self):
+        import contextlib, io, json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            target = folder / "m.yaml"
+            target.write_text('kind: Pod\nmetadata:\n  name: a\nspec:\n  hostPID: true\n  containers:\n  - name: c\n    image: nginx\n', encoding="utf-8")
+            known = str(folder / "baseline.json")
+
+            def run(*flags):
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                    code = kube_lens.main([str(target), *flags])
+                return code, out.getvalue()
+
+            self.assertEqual(run("--write-baseline", known)[0], 0)
+            code, out = run("--baseline", known, "--json")
+            self.assertEqual(code, 0)
+            reports = json.loads(out)
+            self.assertEqual((reports[0])["findings"], [])
+            entries = json.loads(Path(known).read_text())
+            Path(known).write_text(json.dumps(entries[1:]))
+            code, out = run("--baseline", known, "--json", "--fail-on", "low")
+            self.assertEqual(code, 1)
+            Path(known).write_text("not json")
+            self.assertEqual(run("--baseline", known)[0], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

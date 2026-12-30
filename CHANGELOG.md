@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--write-baseline` and `--baseline` report only findings that are new.
 - Can be used as a GitHub Action.
 - Can be installed with pipx or pip, which adds a `kube-lens` command.
 - `-` reads from standard input.

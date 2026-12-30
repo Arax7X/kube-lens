@@ -84,3 +84,14 @@ kube-lens --help
 ```
 
 Findings show up on the pull request. For a fixed version, use a commit SHA instead of `main`.
+
+## Only fail on new findings
+
+An existing project often has many findings on day one. Record them once, commit the file, and later runs report only what is new:
+
+```sh
+python3 kube_lens.py --write-baseline baseline.json .
+python3 kube_lens.py --baseline baseline.json .
+```
+
+Run both from the same folder, so the file names match.
