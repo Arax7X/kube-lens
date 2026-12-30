@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A kustomize JSON patch or a commented-out manifest no longer ends the run with `no YAML documents found`.
 - Can run as a pre-commit hook.
 - `--write-baseline` and `--baseline` report only findings that are new.
 - Can be used as a GitHub Action.

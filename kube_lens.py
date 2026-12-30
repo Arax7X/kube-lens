@@ -259,7 +259,14 @@ def read_yaml(path: Path) -> list:
         documents = list(yaml.safe_load_all(text))
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: invalid YAML: {error}") from None
-    return [document for document in documents if isinstance(document, dict)]
+    found = [document for document in documents if isinstance(document, dict)]
+    # A JSON patch is a list, and a manifest may be commented out. Neither has anything
+    # to audit, but an empty pipe means the command before it failed.
+    harmless = any(isinstance(document, list) for document in documents) or (
+        str(path) != "-" and all(document is None for document in documents) and not has_content(path))
+    if not found and not harmless:
+        raise ValueError(f"{path}: no YAML documents found")
+    return found
 
 
 def has_content(path: Path) -> bool:
@@ -376,8 +383,6 @@ def main(argv=None) -> int:
             # One unreadable file, such as a Helm template, must not hide the rest.
             try:
                 documents = read_yaml(path)
-                if not documents:
-                    raise ValueError(f"{path}: no YAML documents found")
             except (OSError, ValueError) as error:
                 print(f"Error: {error}", file=sys.stderr)
                 failed = True

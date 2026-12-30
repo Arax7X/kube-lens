@@ -348,5 +348,23 @@ class BaselineTests(unittest.TestCase):
             self.assertEqual(run("--baseline", known)[0], 2)
 
 
+class NothingToAuditTests(unittest.TestCase):
+    def run_on(self, text):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "m.yaml"
+            target.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return kube_lens.main([str(target)])
+
+    def test_patch_lists_and_commented_out_files_pass(self):
+        self.assertEqual(self.run_on("- op: replace\n  path: /spec/replicas\n  value: 3\n"), 0)
+        self.assertEqual(self.run_on("# kind: Pod\n"), 0)
+
+    def test_plain_text_is_still_an_error(self):
+        self.assertEqual(self.run_on("not a manifest\n"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
