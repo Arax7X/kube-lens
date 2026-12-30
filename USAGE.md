@@ -98,7 +98,7 @@ Run both from the same folder, so the file names match.
 
 ## As a pre-commit hook
 
-Add this to `.pre-commit-config.yaml`, then run `pre-commit autoupdate` to pin the newest commit:
+Add this to `.pre-commit-config.yaml`, then run `pre-commit autoupdate --bleeding-edge` to pin the newest commit (the older version tags have no hook):
 
 ```yaml
 repos:
