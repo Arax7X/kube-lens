@@ -467,5 +467,15 @@ stringData: {a: b}
             self.assertEqual(lines["Secret values are written in the manifest: a"], 16)
 
 
+class InitContainerPathTests(unittest.TestCase):
+    def test_each_kind_of_container_is_named_as_in_the_manifest(self):
+        pod = {"kind": "Pod", "metadata": {"name": "p"}, "spec": {
+            "initContainers": [{"name": "i", "image": "a"}], "containers": [{"name": "c", "image": "b"}]}}
+        found = kube_lens.audit_document(pod, "pod.yaml")
+        found = found["findings"] if isinstance(found, dict) else found
+        paths = [f["path"].split("podSpec[0].")[1] for f in found if f["path"].endswith(".image")]
+        self.assertEqual(paths, ["initContainers[0].image", "containers[0].image"])
+
+
 if __name__ == "__main__":
     unittest.main()

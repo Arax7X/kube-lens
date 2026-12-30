@@ -179,12 +179,13 @@ def audit_document(document: dict, source: str) -> dict:
                 locate(findings[-1:], host_path)
 
         pod_security = _mapping(pod_spec.get("securityContext"))
-        containers = [_mapping(c) for key in ("initContainers", "containers", "ephemeralContainers")
-                      for c in _list(pod_spec.get(key))]
+        containers = [(key, index, _mapping(c))
+                      for key in ("initContainers", "containers", "ephemeralContainers")
+                      for index, c in enumerate(_list(pod_spec.get(key)))]
         locate(findings[first_of_pod:], pod_spec)
-        for container_index, container in enumerate(containers):
+        for key, container_index, container in containers:
             first_of_container = len(findings)
-            location = f"{prefix}.containers[{container_index}]"
+            location = f"{prefix}.{key}[{container_index}]"
             name = container.get("name", "unnamed")
             image = str(container.get("image") or "")
             if not image:
