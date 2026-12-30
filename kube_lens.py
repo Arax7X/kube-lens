@@ -347,15 +347,21 @@ def sarif(found):
 
 def finding_key(file, item):
     """What makes a finding the same one next week: line numbers are left out, as they move."""
-    place = re.sub(r":\d+$", "", item["path"].replace("\\", "/"))
     evidence = re.sub(r" on line \d+$", "", item["evidence"])
-    return (file.replace("\\", "/").removeprefix("./"), place.removeprefix("./"), evidence)
+    return (file.replace("\\", "/").removeprefix("./"), steady(item["path"]), evidence)
+
+
+def steady(place):
+    """A place without line or list numbers, which shift when something is added above."""
+    place = re.sub(r":\d+$", "", place.replace("\\", "/"))
+    return re.sub(r"\[\d+\]", "", place).removeprefix("./")
 
 
 def read_baseline(path):
     try:
         entries = json.loads(Path(path).read_text(encoding="utf-8"))
-        return Counter(tuple(map(str, entry)) for entry in entries)
+        # Files written by earlier versions still hold the list numbers.
+        return Counter((str(file), steady(str(place)), str(evidence)) for file, place, evidence in entries)
     except (TypeError, ValueError) as error:
         raise ValueError(f"{path} is not a baseline file: {error}") from None
 

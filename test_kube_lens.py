@@ -378,5 +378,35 @@ class SwitchTests(unittest.TestCase):
         self.assertTrue(names("hunter2"))
 
 
+class BaselineOrderTests(unittest.TestCase):
+    def test_a_new_first_container_does_not_bring_old_findings_back(self):
+        import contextlib, io, json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "m.yaml"
+            known = Path(directory) / "baseline.json"
+            old = "  - name: web\n    image: nginx\n"
+            head = "kind: Pod\nmetadata:\n  name: a\nspec:\n  containers:\n"
+
+            def run(*flags):
+                with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                    kube_lens.main([str(target), *flags])
+                return out.getvalue()
+
+            target.write_text(head + old, encoding="utf-8")
+            run("--write-baseline", str(known))
+            target.write_text(head + "  - name: side\n    image: busybox:1\n" + old, encoding="utf-8")
+            found = json.loads(run("--baseline", str(known), "--json"))[0]["findings"]
+            self.assertEqual([f for f in found if "web" in f["evidence"] or "nginx" in f["evidence"]], [])
+            self.assertTrue(found)
+            # A baseline written before numbers were left out.
+            entries = json.loads(known.read_text())
+            for entry in entries:
+                entry[1] = entry[1].replace("podSpec", "podSpec[0]").replace("containers", "containers[0]")
+            known.write_text(json.dumps(entries), encoding="utf-8")
+            target.write_text(head + old, encoding="utf-8")
+            self.assertEqual(json.loads(run("--baseline", str(known), "--json"))[0]["findings"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

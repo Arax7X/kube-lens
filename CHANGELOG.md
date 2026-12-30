@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adding a container or list item no longer makes `--baseline` report old findings again. Existing baseline files still work.
 - Switches such as `ALLOW_EMPTY_PASSWORD: "yes"` are no longer reported as secrets written in the manifest.
 - A kustomize JSON patch or a commented-out manifest no longer ends the run with `no YAML documents found`.
 - Can run as a pre-commit hook.
