@@ -96,8 +96,35 @@ def audit_access(document: dict):
             )
 
 
+def written(value) -> bool:
+    """False for an empty value, a ${NAME} or <name> left to be filled in, and SOPS encrypted text."""
+    text = str(value or "").strip()
+    return bool(text) and not re.fullmatch(r"\$\{[^}]*\}|\$\([^)]*\)|<[^>]*>|ENC\[.*\]", text)
+
+
+def audit_secrets(document: dict):
+    """A Secret kept with its values in a file is a password in git: base64 is not encryption."""
+    kind = document.get("kind")
+    if str(kind).endswith("List"):
+        for item in _list(document.get("items")):
+            yield from audit_secrets(_mapping(item))
+        return
+    # The cluster fills in a token Secret itself.
+    if kind != "Secret" or document.get("type") == "kubernetes.io/service-account-token":
+        return
+    keys = [str(key) for field in ("data", "stringData")
+            for key, value in _mapping(document.get(field)).items() if written(value)]
+    if keys:
+        name = _mapping(document.get("metadata")).get("name", "unnamed")
+        yield finding(
+            "high", f"Secret/{name} data",
+            f"Secret values are written in the manifest: {', '.join(sorted(set(keys)))}",
+            "Keep them out of git: use a secret manager, Sealed Secrets or SOPS.",
+        )
+
+
 def audit_document(document: dict, source: str) -> dict:
-    findings = list(audit_access(document))
+    findings = [*audit_access(document), *audit_secrets(document)]
     pods = list(walk_pods(document))
 
     for pod_index, (owner, pod_spec) in enumerate(pods):

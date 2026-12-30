@@ -10,6 +10,7 @@ KubeLens is an offline Kubernetes manifest risk auditor.
 - Missing read-only root filesystems
 - Dangerous Linux capabilities
 - Unpinned container images
+- `Secret` manifests with their values written in the file. Only the key names are shown. Empty values, `${NAME}` and `<name>` stand-ins and SOPS encrypted values are not reported.
 
 ## Usage
 

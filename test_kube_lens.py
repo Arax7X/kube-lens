@@ -408,5 +408,23 @@ class BaselineOrderTests(unittest.TestCase):
             self.assertEqual(json.loads(run("--baseline", str(known), "--json"))[0]["findings"], [])
 
 
+class SecretObjectTests(unittest.TestCase):
+    def found(self, document):
+        return [(f["severity"], f["evidence"]) for f in kube_lens.audit_document(document, "s.yaml")["findings"]]
+
+    def test_values_in_a_secret_are_reported_without_showing_them(self):
+        secret = {"kind": "Secret", "metadata": {"name": "db"},
+                  "data": {"password": "aHVudGVyMg=="}, "stringData": {"url": "postgres://x"}}
+        expected = [("high", "Secret values are written in the manifest: password, url")]
+        self.assertEqual(self.found(secret), expected)
+        self.assertEqual(self.found({"kind": "List", "items": [secret]}), expected)
+
+    def test_a_secret_without_real_values_is_not_reported(self):
+        for extra in ({}, {"data": {"a": ""}}, {"stringData": {"a": "${DB_PASSWORD}", "b": "<set-me>"}},
+                      {"stringData": {"a": "ENC[AES256_GCM,data:abc,type:str]"}},
+                      {"type": "kubernetes.io/service-account-token", "data": {"token": "eA=="}}):
+            self.assertEqual(self.found({"kind": "Secret", "metadata": {"name": "x"}, **extra}), [], extra)
+
+
 if __name__ == "__main__":
     unittest.main()
