@@ -95,3 +95,17 @@ python3 kube_lens.py --baseline baseline.json .
 ```
 
 Run both from the same folder, so the file names match.
+
+## As a pre-commit hook
+
+Add this to `.pre-commit-config.yaml`, then run `pre-commit autoupdate` to pin the newest commit:
+
+```yaml
+repos:
+  - repo: https://github.com/Arax7X/kube-lens
+    rev: main
+    hooks:
+      - id: kube-lens
+```
+
+By default it checks files matching `(^|/)(k8s|kubernetes|manifests|deploy)/.*\.ya?ml$`; set `files:` to change that.
