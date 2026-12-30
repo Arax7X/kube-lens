@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Init containers are reported as `initContainers[0]`, not as ordinary containers.
+- Init containers are reported as `initContainers[0]`, not as ordinary containers. A baseline recorded earlier may list those findings again; write it once more.
 - Findings name the line, so GitHub annotations and code scanning point at the right place instead of the top of the file.
 - Reports a `Secret` manifest that holds its values, which puts passwords in git.
 - Adding a container or list item no longer makes `--baseline` report old findings again. Existing baseline files still work.
