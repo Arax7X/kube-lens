@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Findings name the line, so GitHub annotations and code scanning point at the right place instead of the top of the file.
 - Reports a `Secret` manifest that holds its values, which puts passwords in git.
 - Adding a container or list item no longer makes `--baseline` report old findings again. Existing baseline files still work.
 - Switches such as `ALLOW_EMPTY_PASSWORD: "yes"` are no longer reported as secrets written in the manifest.

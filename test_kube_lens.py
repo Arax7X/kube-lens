@@ -1,4 +1,8 @@
+import contextlib
+import io
+import tempfile
 import unittest
+from pathlib import Path
 
 import kube_lens
 
@@ -424,6 +428,43 @@ class SecretObjectTests(unittest.TestCase):
                       {"stringData": {"a": "ENC[AES256_GCM,data:abc,type:str]"}},
                       {"type": "kubernetes.io/service-account-token", "data": {"token": "eA=="}}):
             self.assertEqual(self.found({"kind": "Secret", "metadata": {"name": "x"}, **extra}), [], extra)
+
+
+class LineNumberTests(unittest.TestCase):
+    MANIFEST = """apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  hostNetwork: true
+  containers:
+    - name: app
+      image: nginx:latest
+      env:
+        - name: DB_PASSWORD
+          value: hunter2
+      securityContext:
+        privileged: true
+---
+kind: Secret
+metadata: {name: db}
+stringData: {a: b}
+"""
+
+    def test_findings_point_at_the_line_they_are_about(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pod.yaml"
+            path.write_text(self.MANIFEST, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                kube_lens.main([str(path), "--github"])
+            lines = {}
+            for row in out.getvalue().splitlines():
+                lines[row.split("::")[2].split(": ", 1)[1]] = int(row.split(",line=")[1].split("::")[0])
+            self.assertEqual(lines["hostNetwork is enabled"], 6)
+            self.assertEqual(lines["Unpinned image: nginx:latest"], 8)
+            self.assertEqual(lines["app has DB_PASSWORD written in the manifest"], 11)
+            self.assertEqual(lines["app is privileged"], 14)
+            self.assertEqual(lines["Secret values are written in the manifest: a"], 16)
 
 
 if __name__ == "__main__":

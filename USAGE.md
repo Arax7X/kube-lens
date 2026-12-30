@@ -51,7 +51,7 @@ kube-lens deploy/ --fail-on medium
 
 ## GitHub annotations
 
-In a GitHub Actions step, `--github` marks each finding on the run and the pull request.
+In a GitHub Actions step, `--github` marks each finding on the run and the pull request, on the line it is about. Text, JSON and SARIF output name the line too.
 
 ## GitHub code scanning
 

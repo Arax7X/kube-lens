@@ -17,6 +17,18 @@ def finding(severity: str, path: str, evidence: str, recommendation: str) -> dic
     }
 
 
+class Located(dict):
+    """A YAML mapping that remembers the line it starts on."""
+    line = 0
+
+
+def locate(findings, node) -> None:
+    """Give findings that have no line yet the line of the part they are about."""
+    line = getattr(node, "line", 0)
+    for item in findings if line else []:
+        item.setdefault("line", line)
+
+
 def _mapping(value) -> dict:
     return value if isinstance(value, dict) else {}
 
@@ -81,7 +93,7 @@ def audit_access(document: dict):
                     "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
                     "Role allows every action on every resource",
                     "List only the verbs and resources the workload needs.",
-                )
+                ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
     elif str(kind) in {"RoleBinding", "ClusterRoleBinding"}:
         if _mapping(document.get("roleRef")).get("name") != "cluster-admin":
             return
@@ -125,10 +137,13 @@ def audit_secrets(document: dict):
 
 def audit_document(document: dict, source: str) -> dict:
     findings = [*audit_access(document), *audit_secrets(document)]
+    # For a List, this is the start of the list; its own parts are more exact.
+    locate(findings, document)
     pods = list(walk_pods(document))
 
     for pod_index, (owner, pod_spec) in enumerate(pods):
         prefix = f"{owner}podSpec[{pod_index}]"
+        first_of_pod = len(findings)
         if pod_spec.get("hostNetwork") is True:
             findings.append(finding(
                 "high", f"{prefix}.hostNetwork",
@@ -161,11 +176,14 @@ def audit_document(document: dict, source: str) -> dict:
                     f"hostPath mount: {path}",
                     "Use a scoped volume or projected service data instead of host filesystem paths.",
                 ))
+                locate(findings[-1:], host_path)
 
         pod_security = _mapping(pod_spec.get("securityContext"))
         containers = [_mapping(c) for key in ("initContainers", "containers", "ephemeralContainers")
                       for c in _list(pod_spec.get(key))]
+        locate(findings[first_of_pod:], pod_spec)
         for container_index, container in enumerate(containers):
+            first_of_container = len(findings)
             location = f"{prefix}.containers[{container_index}]"
             name = container.get("name", "unnamed")
             image = str(container.get("image") or "")
@@ -234,6 +252,7 @@ def audit_document(document: dict, source: str) -> dict:
                         f"{name} has {label} written in the manifest",
                         "Read it from a Secret with valueFrom.secretKeyRef.",
                     ))
+                    locate(findings[-1:], variable)
             for variable in map(_mapping, _list(container.get("env"))):
                 password = URL_PASSWORD.match(str(variable.get("value") or ""))
                 if password and not password.group(1).startswith("$"):
@@ -243,6 +262,7 @@ def audit_document(document: dict, source: str) -> dict:
                         f"{name} has a password inside the URL in {label}",
                         "Keep the whole URL in a Secret and read it with valueFrom.secretKeyRef.",
                     ))
+                    locate(findings[-1:], variable)
             if any(_mapping(port).get("hostPort") for port in _list(container.get("ports"))):
                 findings.append(finding(
                     "medium", f"{location}.ports.hostPort",
@@ -271,6 +291,11 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} adds capabilities: {', '.join(map(str, added))}",
                     "Remove unnecessary Linux capabilities and use the least-privilege set.",
                 ))
+            # The exact part where there is one, otherwise the container.
+            for item in findings[first_of_container:]:
+                if ".securityContext." in item["path"]:
+                    locate([item], security_context)
+            locate(findings[first_of_container:], container)
 
     score = 100
     score -= sum({"high": 15, "medium": 8, "low": 3}[item["severity"]] for item in findings)
@@ -285,7 +310,17 @@ def read_yaml(path: Path) -> list:
         raise RuntimeError("PyYAML is required; install it with pip install pyyaml")
     text = sys.stdin.read() if str(path) == "-" else path.read_text(encoding="utf-8")
     try:
-        documents = list(yaml.safe_load_all(text))
+        class Loader(yaml.SafeLoader):
+            pass
+
+        def located_mapping(loader, node):
+            data = Located()
+            data.line = node.start_mark.line + 1
+            yield data
+            data.update(loader.construct_mapping(node))
+
+        Loader.add_constructor("tag:yaml.org,2002:map", located_mapping)
+        documents = list(yaml.load_all(text, Loader=Loader))
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: invalid YAML: {error}") from None
     found = [document for document in documents if isinstance(document, dict)]
@@ -325,7 +360,7 @@ def rows(reports):
     """(file, line or None, place, finding) for each finding."""
     for report in reports:
         for item in report["findings"]:
-            yield report["file"], None, f"{report['file']} {item['path']}", item
+            yield report["file"], item.get("line"), f"{report['file']} {item['path']}", item
 
 
 def markdown(found):
@@ -492,7 +527,8 @@ def main(argv=None) -> int:
             if not report["findings"]:
                 print("  No risky patterns found")
             for item in report["findings"]:
-                print(f"  [{item['severity']}] {item['path']} — {item['evidence']}")
+                line = f"line {item['line']}: " if item.get("line") else ""
+                print(f"  [{item['severity']}] {line}{item['path']} — {item['evidence']}")
                 print(f"    {item['recommendation']}")
     levels = {"high": {"high"}, "medium": {"high", "medium"},
               "low": {"high", "medium", "low"}, "never": set()}[args.fail_on]
