@@ -366,5 +366,17 @@ class NothingToAuditTests(unittest.TestCase):
         self.assertEqual(self.run_on("not a manifest\n"), 2)
 
 
+class SwitchTests(unittest.TestCase):
+    def test_a_switch_is_not_a_secret(self):
+        def names(value):
+            report = kube_lens.audit_document({"kind": "Pod", "spec": {"containers": [
+                {"name": "a", "env": [{"name": "ALLOW_EMPTY_PASSWORD", "value": value}]}]}}, "m")
+            return [f for f in report["findings"] if ".env." in f["path"]]
+
+        self.assertEqual(names("yes"), [])
+        self.assertEqual(names("False"), [])
+        self.assertTrue(names("hunter2"))
+
+
 if __name__ == "__main__":
     unittest.main()
