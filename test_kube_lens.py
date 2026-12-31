@@ -545,5 +545,13 @@ class NodeWideCapabilities(unittest.TestCase):
             self.assertIn('high c adds capabilities', text)
 
 
+class WindowsPod(unittest.TestCase):
+    def test_linux_only_settings_are_not_asked_for(self):
+        text = found({'os': {'name': 'windows'}, 'containers': [{'name': 'c'}]})
+        self.assertNotIn('privilege escalation', text)
+        self.assertNotIn('read-only root', text)
+        self.assertIn('non-root', text)
+
+
 if __name__ == "__main__":
     unittest.main()

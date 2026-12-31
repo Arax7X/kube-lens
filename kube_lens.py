@@ -195,6 +195,8 @@ def audit_document(document: dict, source: str) -> dict:
                       for key in ("initContainers", "containers", "ephemeralContainers")
                       for index, c in enumerate(_list(pod_spec.get(key)))]
         locate(findings[first_of_pod:], pod_spec)
+        # The API refuses these two Linux settings on a Windows pod, so nobody could follow the advice.
+        windows_pod = _mapping(pod_spec.get("os")).get("name") == "windows"
         for key, container_index, container in containers:
             first_of_container = len(findings)
             location = f"{prefix}.{key}[{container_index}]"
@@ -220,13 +222,13 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} is privileged",
                     "Remove privileged mode and grant only required Linux capabilities.",
                 ))
-            if security_context.get("allowPrivilegeEscalation") is not False:
+            if security_context.get("allowPrivilegeEscalation") is not False and not windows_pod:
                 findings.append(finding(
                     "medium", f"{location}.securityContext.allowPrivilegeEscalation",
                     f"{name} does not explicitly disable privilege escalation",
                     "Set allowPrivilegeEscalation: false.",
                 ))
-            if security_context.get("readOnlyRootFilesystem") is not True:
+            if security_context.get("readOnlyRootFilesystem") is not True and not windows_pod:
                 findings.append(finding(
                     "low", f"{location}.securityContext.readOnlyRootFilesystem",
                     f"{name} does not use a read-only root filesystem",
