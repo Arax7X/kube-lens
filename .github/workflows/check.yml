@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install pyyaml
-      - run: python3 -m unittest test_kube_lens.py
+      - run: python3 -m unittest discover
       - run: python3 -m py_compile kube_lens.py
       - run: pip install . && kube-lens --help
       - uses: ./
