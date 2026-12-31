@@ -497,5 +497,15 @@ class UnmaskedProc(unittest.TestCase):
         self.assertNotIn('unmasked /proc', self.found({'containers': [{'name': 'c', 'securityContext': {'procMount': 'Default'}}]}))
 
 
+class AppArmorOff(unittest.TestCase):
+    def found(self, spec):
+        document = {'kind': 'Pod', 'metadata': {'name': 'p'}, 'spec': spec}
+        return ' '.join(f['evidence'] for f in kube_lens.audit_document(document, 'p.yaml')['findings'])
+
+    def test_it(self):
+        self.assertIn('without AppArmor', self.found({'securityContext': {'appArmorProfile': {'type': 'Unconfined'}}, 'containers': [{'name': 'c'}]}))
+        self.assertNotIn('without AppArmor', self.found({'containers': [{'name': 'c', 'securityContext': {'appArmorProfile': {'type': 'RuntimeDefault'}}}]}))
+
+
 if __name__ == "__main__":
     unittest.main()

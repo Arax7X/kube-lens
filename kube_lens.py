@@ -283,6 +283,13 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} can see the unmasked /proc",
                     "Remove procMount so sensitive parts of /proc stay hidden.",
                 ))
+            armor = _mapping(security_context.get("appArmorProfile", pod_security.get("appArmorProfile")))
+            if armor.get("type") == "Unconfined":
+                findings.append(finding(
+                    "high", f"{location}.securityContext.appArmorProfile",
+                    f"{name} runs without AppArmor",
+                    "Use RuntimeDefault.",
+                ))
             profile = security_context.get("seccompProfile", pod_security.get("seccompProfile"))
             if _mapping(profile).get("type") == "Unconfined":
                 findings.append(finding(

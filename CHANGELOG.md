@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An unconfined AppArmor profile is reported.
 - procMount: Unmasked is reported.
 - Windows HostProcess containers are reported.
 - Init containers are reported as `initContainers[0]`, not as ordinary containers. A baseline recorded earlier may list those findings again; write it once more.
