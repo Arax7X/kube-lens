@@ -320,7 +320,8 @@ def audit_document(document: dict, source: str) -> dict:
             # The one capability the restricted Pod Security Standard lets a container add.
             if any(str(cap).upper().removeprefix("CAP_") != "NET_BIND_SERVICE" for cap in added):
                 findings.append(finding(
-                    "high" if any(str(cap).upper().removeprefix("CAP_") in {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"} for cap in added) else "medium",
+                    "high" if any(str(cap).upper().removeprefix("CAP_") in {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE",
+                                                                                  "SYS_MODULE", "SYS_RAWIO", "BPF", "DAC_READ_SEARCH"} for cap in added) else "medium",
                     f"{location}.securityContext.capabilities.add",
                     f"{name} adds capabilities: {', '.join(map(str, added))}",
                     "Remove unnecessary Linux capabilities and use the least-privilege set.",

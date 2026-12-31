@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adding `SYS_MODULE`, `SYS_RAWIO`, `BPF` or `DAC_READ_SEARCH` is high, not medium.
 - Adding only `NET_BIND_SERVICE`, which the restricted Pod Security Standard allows, is no longer reported.
 - Settings such as `ACCESS_TOKEN_EXPIRE_MINUTES` and `TOKEN_AUDIENCE` are no longer reported as secrets written in the manifest.
 - Pods that set unsafe sysctls are reported.

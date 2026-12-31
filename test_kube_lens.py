@@ -538,5 +538,12 @@ class BindingLowPorts(unittest.TestCase):
         self.assertIn('NET_BIND_SERVICE, CHOWN', add('NET_BIND_SERVICE', 'CHOWN'))
 
 
+class NodeWideCapabilities(unittest.TestCase):
+    def test_they_are_high(self):
+        for name in ('SYS_MODULE', 'SYS_RAWIO', 'BPF', 'CAP_DAC_READ_SEARCH'):
+            text = found({'containers': [{'name': 'c', 'securityContext': {'capabilities': {'add': [name]}}}]})
+            self.assertIn('high c adds capabilities', text)
+
+
 if __name__ == "__main__":
     unittest.main()
