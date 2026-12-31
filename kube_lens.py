@@ -112,6 +112,16 @@ def audit_access(document: dict):
                     "Role can give itself more permissions",
                     "Remove escalate, bind and impersonate unless this is an administrator role.",
                 ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
+        for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
+            verbs = {str(v) for v in _list(rule.get("verbs"))}
+            resources = {str(r) for r in _list(rule.get("resources"))}
+            if (kind == "ClusterRole" and "secrets" in resources and verbs & {"get", "list", "watch"}
+                    and "" in _list(rule.get("apiGroups")) and not rule.get("resourceNames")):
+                yield finding(
+                    "medium", f"{owner} rules[{index}]",
+                    "ClusterRole can read every secret in the cluster",
+                    "Name the secrets with resourceNames, or use a Role in one namespace.",
+                ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
     elif str(kind) in {"RoleBinding", "ClusterRoleBinding"}:
         if _mapping(document.get("roleRef")).get("name") != "cluster-admin":
             return

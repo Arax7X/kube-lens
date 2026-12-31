@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A ClusterRole that can read every secret is reported.
 - escalate, bind and impersonate are reported.
 - Roles with pods/exec or pods/attach are reported.
 - Pods with `os.name: windows` are no longer asked for Linux settings that the API refuses on them.
