@@ -507,5 +507,15 @@ class AppArmorOff(unittest.TestCase):
         self.assertNotIn('without AppArmor', self.found({'containers': [{'name': 'c', 'securityContext': {'appArmorProfile': {'type': 'RuntimeDefault'}}}]}))
 
 
+class UnsafeSysctl(unittest.TestCase):
+    def found(self, spec):
+        document = {'kind': 'Pod', 'metadata': {'name': 'p'}, 'spec': spec}
+        return ' '.join(f['evidence'] for f in kube_lens.audit_document(document, 'p.yaml')['findings'])
+
+    def test_it(self):
+        self.assertIn('Unsafe sysctl', self.found({'securityContext': {'sysctls': [{'name': 'kernel.msgmax', 'value': '1'}]}, 'containers': [{'name': 'c'}]}))
+        self.assertNotIn('Unsafe sysctl', self.found({'securityContext': {'sysctls': [{'name': 'net.ipv4.tcp_syncookies', 'value': '1'}]}, 'containers': [{'name': 'c'}]}))
+
+
 if __name__ == "__main__":
     unittest.main()

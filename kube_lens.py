@@ -178,6 +178,18 @@ def audit_document(document: dict, source: str) -> dict:
                 ))
                 locate(findings[-1:], host_path)
 
+        # Kubernetes allows these by default; any other can affect the whole node.
+        safe = ("kernel.shm_rmid_forced", "net.ipv4.ip_local_port_range", "net.ipv4.tcp_syncookies",
+                "net.ipv4.ping_group_range", "net.ipv4.ip_unprivileged_port_start",
+                "net.ipv4.ip_local_reserved_ports", "net.ipv4.tcp_keepalive_time",
+                "net.ipv4.tcp_fin_timeout", "net.ipv4.tcp_keepalive_intvl", "net.ipv4.tcp_keepalive_probes")
+        for sysctl in map(_mapping, _list(_mapping(pod_spec.get("securityContext")).get("sysctls"))):
+            if sysctl.get("name") not in safe:
+                findings.append(finding(
+                    "medium", f"{prefix}.securityContext.sysctls",
+                    f"Unsafe sysctl is set: {sysctl.get('name')}",
+                    "Remove it, or set it on a node kept for this workload.",
+                ))
         pod_security = _mapping(pod_spec.get("securityContext"))
         containers = [(key, index, _mapping(c))
                       for key in ("initContainers", "containers", "ephemeralContainers")

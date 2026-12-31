@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pods that set unsafe sysctls are reported.
 - An unconfined AppArmor profile is reported.
 - procMount: Unmasked is reported.
 - Windows HostProcess containers are reported.
