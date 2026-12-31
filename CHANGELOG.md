@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Roles with nodes/proxy are reported.
 - A ClusterRole that can read every secret is reported.
 - escalate, bind and impersonate are reported.
 - Roles with pods/exec or pods/attach are reported.
