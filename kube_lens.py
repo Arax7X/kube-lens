@@ -277,6 +277,12 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} runs as a Windows host process",
                     "Run as an ordinary container; a host process has full access to the node.",
                 ))
+            if security_context.get("procMount") == "Unmasked":
+                findings.append(finding(
+                    "high", f"{location}.securityContext.procMount",
+                    f"{name} can see the unmasked /proc",
+                    "Remove procMount so sensitive parts of /proc stay hidden.",
+                ))
             profile = security_context.get("seccompProfile", pod_security.get("seccompProfile"))
             if _mapping(profile).get("type") == "Unconfined":
                 findings.append(finding(

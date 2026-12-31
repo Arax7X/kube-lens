@@ -487,5 +487,15 @@ class HostProcess(unittest.TestCase):
         self.assertNotIn('host process', self.found({'containers': [{'name': 'c'}]}))
 
 
+class UnmaskedProc(unittest.TestCase):
+    def found(self, spec):
+        document = {'kind': 'Pod', 'metadata': {'name': 'p'}, 'spec': spec}
+        return ' '.join(f['evidence'] for f in kube_lens.audit_document(document, 'p.yaml')['findings'])
+
+    def test_it(self):
+        self.assertIn('unmasked /proc', self.found({'containers': [{'name': 'c', 'securityContext': {'procMount': 'Unmasked'}}]}))
+        self.assertNotIn('unmasked /proc', self.found({'containers': [{'name': 'c', 'securityContext': {'procMount': 'Default'}}]}))
+
+
 if __name__ == "__main__":
     unittest.main()
