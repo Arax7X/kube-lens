@@ -132,9 +132,17 @@ def audit_access(document: dict):
                     "Use nodes/metrics or nodes/stats, which cannot run commands.",
                 ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
     elif str(kind) in {"RoleBinding", "ClusterRoleBinding"}:
-        if _mapping(document.get("roleRef")).get("name") != "cluster-admin":
-            return
         subjects = [_mapping(s) for s in _list(document.get("subjects"))]
+        role = _mapping(document.get("roleRef")).get("name")
+        if (any(s.get("name") in ("system:anonymous", "system:unauthenticated") for s in subjects)
+                and role != "system:public-info-viewer"):
+            yield finding(
+                "high", f"{owner} subjects",
+                "A role is given to people who have not logged in",
+                "Remove system:anonymous and system:unauthenticated from the subjects.",
+            )
+        if role != "cluster-admin":
+            return
         names = [f"{s.get('kind')} {s.get('name')}" for s in subjects
                  if s.get("name") != "system:masters"]
         if names:

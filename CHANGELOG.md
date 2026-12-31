@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bindings to system:anonymous or system:unauthenticated are reported.
 - Roles with nodes/proxy are reported.
 - A ClusterRole that can read every secret is reported.
 - escalate, bind and impersonate are reported.
