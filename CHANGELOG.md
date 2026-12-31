@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Windows HostProcess containers are reported.
 - Init containers are reported as `initContainers[0]`, not as ordinary containers. A baseline recorded earlier may list those findings again; write it once more.
 - Findings name the line, so GitHub annotations and code scanning point at the right place instead of the top of the file.
 - Reports a `Secret` manifest that holds its values, which puts passwords in git.

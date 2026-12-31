@@ -270,6 +270,13 @@ def audit_document(document: dict, source: str) -> dict:
                     f"{name} opens a port on the node",
                     "Expose it through a Service instead.",
                 ))
+            windows = _mapping(security_context.get("windowsOptions", pod_security.get("windowsOptions")))
+            if windows.get("hostProcess") is True:
+                findings.append(finding(
+                    "high", f"{location}.securityContext.windowsOptions.hostProcess",
+                    f"{name} runs as a Windows host process",
+                    "Run as an ordinary container; a host process has full access to the node.",
+                ))
             profile = security_context.get("seccompProfile", pod_security.get("seccompProfile"))
             if _mapping(profile).get("type") == "Unconfined":
                 findings.append(finding(

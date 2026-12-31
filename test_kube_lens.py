@@ -477,5 +477,15 @@ class InitContainerPathTests(unittest.TestCase):
         self.assertEqual(paths, ["initContainers[0].image", "containers[0].image"])
 
 
+class HostProcess(unittest.TestCase):
+    def found(self, spec):
+        document = {'kind': 'Pod', 'metadata': {'name': 'p'}, 'spec': spec}
+        return ' '.join(f['evidence'] for f in kube_lens.audit_document(document, 'p.yaml')['findings'])
+
+    def test_it(self):
+        self.assertIn('host process', self.found({'containers': [{'name': 'c', 'securityContext': {'windowsOptions': {'hostProcess': True}}}]}))
+        self.assertNotIn('host process', self.found({'containers': [{'name': 'c'}]}))
+
+
 if __name__ == "__main__":
     unittest.main()
