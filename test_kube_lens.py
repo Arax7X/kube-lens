@@ -517,5 +517,18 @@ class UnsafeSysctl(unittest.TestCase):
         self.assertNotIn('Unsafe sysctl', self.found({'securityContext': {'sysctls': [{'name': 'net.ipv4.tcp_syncookies', 'value': '1'}]}, 'containers': [{'name': 'c'}]}))
 
 
+def found(spec):
+    document = {'kind': 'Pod', 'metadata': {'name': 'p'}, 'spec': spec}
+    return ' '.join(f['severity'] + ' ' + f['evidence'] for f in kube_lens.audit_document(document, 'p.yaml')['findings'])
+
+
+class TokenSettings(unittest.TestCase):
+    def test_how_long_a_token_lasts_is_not_a_secret(self):
+        for label in ("ACCESS_TOKEN_EXPIRE_MINUTES", "TOKEN_LIFETIME", "PASSWORD_RESET_HOURS", "TOKEN_AUDIENCE", "TOKEN_ALGORITHM"):
+            text = found({'containers': [{'name': 'c', 'env': [{'name': label, 'value': '30'}]}]})
+            self.assertNotIn(label, text)
+        self.assertIn('API_TOKEN', found({'containers': [{'name': 'c', 'env': [{'name': 'API_TOKEN', 'value': '30abc'}]}]}))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -259,7 +259,7 @@ def audit_document(document: dict, source: str) -> dict:
                 reference = re.fullmatch(r"\$\([A-Za-z_][A-Za-z0-9_.-]*\)", value)
                 # "yes" or "false" switches something on or off, as in ALLOW_EMPTY_PASSWORD.
                 switch = value.lower() in {"true", "false", "yes", "no", "on", "off", "0", "1"}
-                if secret and value and not switch and not reference and words[-1] not in {"FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
+                if secret and value and not switch and not reference and words[-1] not in {"FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "SECONDS", "MINUTES", "HOURS", "DAYS", "LIFETIME", "URI", "ISSUER", "AUDIENCE", "ALGORITHM", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
                     findings.append(finding(
                         "high", f"{location}.env.{label}",
                         f"{name} has {label} written in the manifest",

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings such as `ACCESS_TOKEN_EXPIRE_MINUTES` and `TOKEN_AUDIENCE` are no longer reported as secrets written in the manifest.
 - Pods that set unsafe sysctls are reported.
 - An unconfined AppArmor profile is reported.
 - procMount: Unmasked is reported.
