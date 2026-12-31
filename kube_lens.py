@@ -94,6 +94,15 @@ def audit_access(document: dict):
                     "Role allows every action on every resource",
                     "List only the verbs and resources the workload needs.",
                 ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
+        for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
+            verbs = {str(v) for v in _list(rule.get("verbs"))}
+            resources = {str(r) for r in _list(rule.get("resources"))}
+            if resources & {"pods/exec", "pods/attach"} and verbs & {"create", "get", "*"}:
+                yield finding(
+                    "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
+                    "Role can run commands inside running pods",
+                    "Grant pods/exec only to people who debug, in one namespace.",
+                ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
     elif str(kind) in {"RoleBinding", "ClusterRoleBinding"}:
         if _mapping(document.get("roleRef")).get("name") != "cluster-admin":
             return

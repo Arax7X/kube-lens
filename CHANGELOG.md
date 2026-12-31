@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Roles with pods/exec or pods/attach are reported.
 - Pods with `os.name: windows` are no longer asked for Linux settings that the API refuses on them.
 - Adding `SYS_MODULE`, `SYS_RAWIO`, `BPF` or `DAC_READ_SEARCH` is high, not medium.
 - Adding only `NET_BIND_SERVICE`, which the restricted Pod Security Standard allows, is no longer reported.
