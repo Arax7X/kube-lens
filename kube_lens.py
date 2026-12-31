@@ -317,7 +317,8 @@ def audit_document(document: dict, source: str) -> dict:
                 ))
             capabilities = _mapping(security_context.get("capabilities"))
             added = _list(capabilities.get("add"))
-            if added:
+            # The one capability the restricted Pod Security Standard lets a container add.
+            if any(str(cap).upper().removeprefix("CAP_") != "NET_BIND_SERVICE" for cap in added):
                 findings.append(finding(
                     "high" if any(str(cap).upper().removeprefix("CAP_") in {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"} for cap in added) else "medium",
                     f"{location}.securityContext.capabilities.add",

@@ -530,5 +530,13 @@ class TokenSettings(unittest.TestCase):
         self.assertIn('API_TOKEN', found({'containers': [{'name': 'c', 'env': [{'name': 'API_TOKEN', 'value': '30abc'}]}]}))
 
 
+class BindingLowPorts(unittest.TestCase):
+    def test_net_bind_service_alone_is_allowed(self):
+        def add(*names):
+            return found({'containers': [{'name': 'c', 'securityContext': {'capabilities': {'drop': ['ALL'], 'add': list(names)}}}]})
+        self.assertNotIn('adds capabilities', add('NET_BIND_SERVICE'))
+        self.assertIn('NET_BIND_SERVICE, CHOWN', add('NET_BIND_SERVICE', 'CHOWN'))
+
+
 if __name__ == "__main__":
     unittest.main()
