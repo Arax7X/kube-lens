@@ -226,8 +226,12 @@ def compose_services(document: dict):
     """(name, service) for a docker-compose file, which has services and no kind."""
     if "kind" in document or "apiVersion" in document:
         return
-    for name, service in _mapping(document.get("services")).items():
-        if isinstance(service, dict) and ("image" in service or "build" in service):
+    services = _mapping(document.get("services"))
+    # An override file often only adds ports or settings, without naming an image again.
+    settings = {"image", "build", "extends", "ports", "volumes", "environment", "privileged", "cap_add",
+                "devices", "security_opt", "network_mode", "pid", "ipc"}
+    for name, service in services.items():
+        if isinstance(service, dict) and settings & set(service):
             yield name, service
 
 
