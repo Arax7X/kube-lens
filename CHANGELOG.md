@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cutting the output short, as with `| head`, no longer ends in an error.
 - Compose services given disk or memory devices are reported.
 - Usage lists the compose and Ingress checks.
 - Compose services set to run as root are reported.

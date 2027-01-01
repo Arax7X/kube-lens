@@ -12,7 +12,7 @@ license = { file = "LICENSE" }
 dependencies = ["pyyaml"]
 
 [project.scripts]
-kube-lens = "kube_lens:main"
+kube-lens = "kube_lens:run"
 
 [tool.setuptools]
 py-modules = ["kube_lens"]
