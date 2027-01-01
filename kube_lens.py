@@ -42,6 +42,10 @@ def _list(value) -> list:
     return value if isinstance(value, list) else []
 
 
+# "yes" or "false" switches something on or off, as in ALLOW_EMPTY_PASSWORD.
+SWITCHES = {"true", "false", "yes", "no", "on", "off", "0", "1"}
+
+
 def walk_pods(document: dict):
     kind = document.get("kind")
     if kind == "List" or (str(kind).endswith("List") and "items" in document):
@@ -285,7 +289,7 @@ def audit_compose(document: dict):
         pairs = env.items() if isinstance(env, dict) else (str(item).partition("=")[::2] for item in _list(env))
         for key, value in pairs:
             if (re.search(r"(?i)(password|passwd|secret|token|api_key)$", str(key)) and written(value)
-                    and not str(value).startswith(("$", "/"))):
+                    and not str(value).startswith(("$", "/")) and str(value).lower() not in SWITCHES):
                 found.append(finding("high", f"{place}.environment.{key}", f"{name} has {key} written in the file",
                                      "Read it from an untracked .env file or a Docker secret."))
         image = service.get("image")
@@ -447,8 +451,7 @@ def audit_document(document: dict, source: str) -> dict:
                               and not value.startswith("/")))
                 # "$(OTHER)" is filled in by Kubernetes from another variable.
                 reference = re.fullmatch(r"\$\([A-Za-z_][A-Za-z0-9_.-]*\)", value)
-                # "yes" or "false" switches something on or off, as in ALLOW_EMPTY_PASSWORD.
-                switch = value.lower() in {"true", "false", "yes", "no", "on", "off", "0", "1"}
+                switch = value.lower() in SWITCHES
                 # An ARN names where something is kept; "<your-token>" is still to be filled in.
                 stand_in = value.startswith("arn:") or not written(value)
                 if secret and not stand_in and not switch and not reference and words[-1] not in {"ARN", "PROJECT", "REGION", "FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "SECONDS", "MINUTES", "HOURS", "DAYS", "LIFETIME", "URI", "ISSUER", "AUDIENCE", "ALGORITHM", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
