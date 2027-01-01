@@ -12,6 +12,10 @@ class ComposeTest(unittest.TestCase):
     def test_safe_service(self):
         self.assertEqual(evidence({}), [])
 
+    def test_root_user(self):
+        self.assertEqual(evidence({"user": "0:0"}), ["web is set to run as root"])
+        self.assertEqual(evidence({"user": "1000"}), [])
+
     def test_privileged_and_host(self):
         self.assertEqual(evidence({"privileged": True, "network_mode": "host"}),
                          ["web is privileged", "web shares the host's network namespace"])

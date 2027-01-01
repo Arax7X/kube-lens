@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compose services set to run as root are reported.
 - An Ingress without a TLS section is reported.
 - README covers docker-compose files.
 - Passwords written in a compose file are reported.

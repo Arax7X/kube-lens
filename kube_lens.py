@@ -246,6 +246,9 @@ def audit_compose(document: dict):
     for name, service in compose_services(document):
         first = len(found := [])
         place = f"services.{name}"
+        if str(service.get("user", "")).split(":")[0] in ("root", "0"):
+            found.append(finding("medium", f"{place}.user", f"{name} is set to run as root",
+                                 "Use a non-root user."))
         if service.get("privileged") is True:
             found.append(finding("high", f"{place}.privileged", f"{name} is privileged",
                                  "Remove privileged mode and add only the capabilities needed."))
