@@ -201,6 +201,12 @@ def audit_document(document: dict, source: str) -> dict:
                 "hostPID is enabled",
                 "Disable host PID namespace access.",
             ))
+        if pod_spec.get("shareProcessNamespace") is True:
+            findings.append(finding(
+                "medium", f"{prefix}.shareProcessNamespace",
+                "Containers in the pod share one process namespace",
+                "Each container can read the others' processes and files; remove shareProcessNamespace.",
+            ))
         if pod_spec.get("hostIPC") is True:
             findings.append(finding(
                 "medium", f"{prefix}.hostIPC",
