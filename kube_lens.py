@@ -190,6 +190,14 @@ def audit_document(document: dict, source: str) -> dict:
             "Service claims outside IP addresses",
             "externalIPs can capture traffic meant for others; use a LoadBalancer or Ingress.",
         ))
+    rules = _mapping(document.get("spec")).get("ingress")
+    # A rule with neither "from" nor "ports" matches every connection.
+    if document.get("kind") == "NetworkPolicy" and any(rule == {} for rule in _list(rules)):
+        findings.append(finding(
+            "medium", f"NetworkPolicy/{_mapping(document.get('metadata')).get('name', 'unnamed')} spec.ingress",
+            "NetworkPolicy lets all incoming traffic through",
+            "Name who may connect with from, or limit the ports.",
+        ))
     pods = list(walk_pods(document))
 
     for pod_index, (owner, pod_spec) in enumerate(pods):
