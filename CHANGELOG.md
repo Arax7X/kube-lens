@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Values such as `<your-token>`, AWS ARNs and names ending in `_ARN`, `_PROJECT` or `_REGION` are no longer reported as secrets written in the manifest.
 - Report network policies that allow everything in.
 - Report Services with external IPs.
 - Report pods that share a process namespace.

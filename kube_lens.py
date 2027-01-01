@@ -326,7 +326,9 @@ def audit_document(document: dict, source: str) -> dict:
                 reference = re.fullmatch(r"\$\([A-Za-z_][A-Za-z0-9_.-]*\)", value)
                 # "yes" or "false" switches something on or off, as in ALLOW_EMPTY_PASSWORD.
                 switch = value.lower() in {"true", "false", "yes", "no", "on", "off", "0", "1"}
-                if secret and value and not switch and not reference and words[-1] not in {"FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "SECONDS", "MINUTES", "HOURS", "DAYS", "LIFETIME", "URI", "ISSUER", "AUDIENCE", "ALGORITHM", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
+                # An ARN names where something is kept; "<your-token>" is still to be filled in.
+                stand_in = value.startswith("arn:") or not written(value)
+                if secret and not stand_in and not switch and not reference and words[-1] not in {"ARN", "PROJECT", "REGION", "FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "SECONDS", "MINUTES", "HOURS", "DAYS", "LIFETIME", "URI", "ISSUER", "AUDIENCE", "ALGORITHM", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
                     findings.append(finding(
                         "high", f"{location}.env.{label}",
                         f"{name} has {label} written in the manifest",
@@ -335,7 +337,7 @@ def audit_document(document: dict, source: str) -> dict:
                     locate(findings[-1:], variable)
             for variable in map(_mapping, _list(container.get("env"))):
                 password = URL_PASSWORD.match(str(variable.get("value") or ""))
-                if password and not password.group(1).startswith("$"):
+                if password and not password.group(1).startswith("$") and written(password.group(1)):
                     label = str(variable.get("name", ""))
                     findings.append(finding(
                         "high", f"{location}.env.{label}",
