@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- docker-compose files are checked for privileged mode, host namespaces, capabilities and unpinned images.
 - Passwords and keys kept in a ConfigMap are reported.
 - `*` in a role is read as including secrets and `pods/exec`, and roles that can create service account tokens are reported.
 - Values such as `<your-token>`, AWS ARNs and names ending in `_ARN`, `_PROJECT` or `_REGION` are no longer reported as secrets written in the manifest.

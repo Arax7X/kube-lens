@@ -217,8 +217,45 @@ def audit_configmap(document: dict):
         )
 
 
+def compose_services(document: dict):
+    """(name, service) for a docker-compose file, which has services and no kind."""
+    if "kind" in document or "apiVersion" in document:
+        return
+    for name, service in _mapping(document.get("services")).items():
+        if isinstance(service, dict) and ("image" in service or "build" in service):
+            yield name, service
+
+
+def audit_compose(document: dict):
+    for name, service in compose_services(document):
+        first = len(found := [])
+        place = f"services.{name}"
+        if service.get("privileged") is True:
+            found.append(finding("high", f"{place}.privileged", f"{name} is privileged",
+                                 "Remove privileged mode and add only the capabilities needed."))
+        for key in ("network_mode", "pid", "ipc"):
+            if service.get(key) == "host":
+                found.append(finding("high", f"{place}.{key}", f"{name} shares the host's {key.split('_')[0]} namespace",
+                                     "Remove it unless the service cannot work without the host."))
+        risky = [str(c) for c in _list(service.get("cap_add"))
+                 if str(c).upper().removeprefix("CAP_") in {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE", "SYS_MODULE"}]
+        if risky:
+            found.append(finding("high", f"{place}.cap_add", f"{name} adds capabilities: {', '.join(risky)}",
+                                 "Drop them; most services need none of these."))
+        if any(str(o).replace("=", ":").endswith(":unconfined") for o in _list(service.get("security_opt"))):
+            found.append(finding("high", f"{place}.security_opt", f"{name} turns off a security profile",
+                                 "Keep the default seccomp and AppArmor profiles."))
+        image = service.get("image")
+        # With "build", the image name is only what the result gets called.
+        if isinstance(image, str) and "build" not in service and "$" not in image and unpinned(image):
+            found.append(finding("medium", f"{place}.image", f"Unpinned image: {image}",
+                                 "Pin images by digest or supported immutable tag."))
+        locate(found, service)
+        yield from found[first:]
+
+
 def audit_document(document: dict, source: str) -> dict:
-    findings = [*audit_access(document), *audit_secrets(document), *audit_configmap(document)]
+    findings = [*audit_access(document), *audit_secrets(document), *audit_configmap(document), *audit_compose(document)]
     # For a List, this is the start of the list; its own parts are more exact.
     locate(findings, document)
     if document.get("kind") == "Service" and _list(_mapping(document.get("spec")).get("externalIPs")):
