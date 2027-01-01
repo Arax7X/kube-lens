@@ -249,6 +249,11 @@ def audit_compose(document: dict):
         if str(service.get("user", "")).split(":")[0] in ("root", "0"):
             found.append(finding("medium", f"{place}.user", f"{name} is set to run as root",
                                  "Use a non-root user."))
+        raw = [str(d).split(":")[0] for d in _list(service.get("devices"))]
+        raw = [d for d in raw if re.match(r"/dev/(sd[a-z]|nvme|vd[a-z]|xvd[a-z]|mem$|kmem$)", d)]
+        if raw:
+            found.append(finding("high", f"{place}.devices", f"{name} is given {', '.join(raw)} directly",
+                                 "Whoever controls the service can read the whole disk or memory; remove the device."))
         if service.get("privileged") is True:
             found.append(finding("high", f"{place}.privileged", f"{name} is privileged",
                                  "Remove privileged mode and add only the capabilities needed."))
