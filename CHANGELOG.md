@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Usage lists the compose and Ingress checks.
 - Compose services set to run as root are reported.
 - An Ingress without a TLS section is reported.
 - README covers docker-compose files.
