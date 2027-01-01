@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -764,5 +765,17 @@ def main(argv=None) -> int:
     return 1 if any(item["severity"] in levels for item in [item for report in reports for item in report["findings"]]) else 0
 
 
+def run():
+    """main(), but quiet when the reader of a pipe stops early, as `head` does."""
+    try:
+        code = main()
+        sys.stdout.flush()
+        return code
+    except BrokenPipeError:
+        # Send what is still buffered nowhere, so that exiting stays quiet too.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 141
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())
