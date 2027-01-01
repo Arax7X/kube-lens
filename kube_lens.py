@@ -585,6 +585,20 @@ def has_content(path: Path) -> bool:
                for line in lines)
 
 
+def unrendered(path: Path) -> bool:
+    """A Helm chart template that is not YAML until Helm has filled it in."""
+    if not any(folder.name == "templates" and (folder.parent / "Chart.yaml").is_file()
+               for folder in path.resolve().parents):
+        return False
+    if "{{" not in path.read_text(encoding="utf-8", errors="replace"):
+        return False
+    try:
+        read_yaml(path)
+    except ValueError:
+        return True
+    return False
+
+
 def expand(names):
     """Files as given, and every matching file inside any folder."""
     found = []
@@ -597,6 +611,11 @@ def expand(names):
                         if p.is_file() and (p.suffix in {".yml", ".yaml"}) and has_content(p))
         if not inside:
             raise ValueError(f"no YAML files in {name}")
+        templates = [p for p in inside if unrendered(Path(p))]
+        if templates:
+            print(f"Skipped {len(templates)} Helm template(s) in {name}; "
+                  "check what they render with: helm template CHART | kube-lens -", file=sys.stderr)
+            inside = [p for p in inside if p not in templates]
         found += inside
     return found
 

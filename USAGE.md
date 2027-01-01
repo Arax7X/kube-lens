@@ -65,6 +65,8 @@ Use `-` as the file name:
 helm template ./chart | python3 kube_lens.py -
 ```
 
+When a folder is checked, Helm chart templates that are not YAML until Helm fills them in are skipped, and the number is printed to standard error.
+
 ## Install as a command
 
 ```sh
