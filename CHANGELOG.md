@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.
 - Compose services given disk or memory devices are reported.
 - Usage lists the compose and Ingress checks.

@@ -767,6 +767,9 @@ def main(argv=None) -> int:
 
 def run():
     """main(), but quiet when the reader of a pipe stops early, as `head` does."""
+    # Redirected output on Windows cannot hold every letter that a name can.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         code = main()
         sys.stdout.flush()
