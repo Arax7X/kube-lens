@@ -555,7 +555,16 @@ def read_yaml(path: Path) -> list:
             yield data
             data.update(loader.construct_mapping(node))
 
+        def any_tag(loader, suffix, node):
+            # CloudFormation's !Ref or compose's !reset: keep the plain value and run nothing.
+            if isinstance(node, yaml.MappingNode):
+                return loader.construct_mapping(node)
+            if isinstance(node, yaml.SequenceNode):
+                return loader.construct_sequence(node)
+            return loader.construct_scalar(node)
+
         Loader.add_constructor("tag:yaml.org,2002:map", located_mapping)
+        Loader.add_multi_constructor("!", any_tag)
         documents = list(yaml.load_all(text, Loader=Loader))
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: invalid YAML: {error}") from None

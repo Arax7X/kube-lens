@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- YAML with tags of other tools, such as `!Ref` or `!reset`, no longer ends in `invalid YAML`.
 - Compose override files, whose services name no image, are checked too.
 - A database port bound to `127.0.0.1` is no longer reported when the port number is a `${VAR:-default}`.
 - Compose switches such as `ALLOW_EMPTY_PASSWORD: "yes"` are no longer reported as passwords.
