@@ -20,6 +20,10 @@ class ComposeTest(unittest.TestCase):
         found = evidence({"image": "nginx", "cap_add": ["SYS_ADMIN"], "security_opt": ["seccomp:unconfined"]})
         self.assertEqual(len(found), 3)
 
+    def test_mounts(self):
+        self.assertEqual(len(evidence({"volumes": ["/var/run/docker.sock:/var/run/docker.sock", "/:/host:ro"]})), 2)
+        self.assertEqual(evidence({"volumes": ["data:/var/lib/data", "./src:/app"]}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

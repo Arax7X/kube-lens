@@ -245,6 +245,14 @@ def audit_compose(document: dict):
         if any(str(o).replace("=", ":").endswith(":unconfined") for o in _list(service.get("security_opt"))):
             found.append(finding("high", f"{place}.security_opt", f"{name} turns off a security profile",
                                  "Keep the default seccomp and AppArmor profiles."))
+        for volume in _list(service.get("volumes")):
+            source = volume.get("source") if isinstance(volume, dict) else str(volume).split(":")[0]
+            if str(source).endswith("docker.sock"):
+                found.append(finding("high", f"{place}.volumes", f"{name} can control Docker through its socket",
+                                     "Do not mount the Docker socket into a service."))
+            elif str(source) in {"/", "/etc", "/root", "/proc", "/var/run"}:
+                found.append(finding("high", f"{place}.volumes", f"{name} mounts the host folder {source}",
+                                     "Mount only the folder the service needs."))
         image = service.get("image")
         # With "build", the image name is only what the result gets called.
         if isinstance(image, str) and "build" not in service and "$" not in image and unpinned(image):

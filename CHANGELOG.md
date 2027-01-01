@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compose services that mount the Docker socket or system folders are reported.
 - docker-compose files are checked for privileged mode, host namespaces, capabilities and unpinned images.
 - Passwords and keys kept in a ConfigMap are reported.
 - `*` in a role is read as including secrets and `pods/exec`, and roles that can create service account tokens are reported.
