@@ -200,8 +200,25 @@ def audit_secrets(document: dict):
         )
 
 
+def audit_configmap(document: dict):
+    """A ConfigMap is not protected like a Secret, so a password does not belong in it."""
+    if document.get("kind") != "ConfigMap":
+        return
+    keys = [str(key) for key, value in _mapping(document.get("data")).items()
+            if re.fullmatch(r"(?i).*(password|passwd|secret_access_key|client_secret|private_key)", str(key))
+            and isinstance(value, str) and value and not value.startswith(("$", "/", "<"))]
+    if keys:
+        name = _mapping(document.get("metadata")).get("name", "unnamed")
+        listed = ", ".join(sorted(keys))
+        yield finding(
+            "high", f"ConfigMap/{name} data",
+            f"ConfigMap holds secret values: {listed}",
+            "Move them to a Secret kept in a secret manager.",
+        )
+
+
 def audit_document(document: dict, source: str) -> dict:
-    findings = [*audit_access(document), *audit_secrets(document)]
+    findings = [*audit_access(document), *audit_secrets(document), *audit_configmap(document)]
     # For a List, this is the start of the list; its own parts are more exact.
     locate(findings, document)
     if document.get("kind") == "Service" and _list(_mapping(document.get("spec")).get("externalIPs")):
