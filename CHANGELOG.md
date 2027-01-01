@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Passwords written in a compose file are reported.
 - Compose files that publish database ports to other machines are reported.
 - Compose services that mount the Docker socket or system folders are reported.
 - docker-compose files are checked for privileged mode, host namespaces, capabilities and unpinned images.

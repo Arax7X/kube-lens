@@ -28,6 +28,10 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(evidence({"ports": ["5432:5432"]}), ["web publishes port 5432 to other machines"])
         self.assertEqual(evidence({"ports": ["127.0.0.1:5432:5432", "5432", "80:80"]}), [])
 
+    def test_written_password(self):
+        self.assertEqual(evidence({"environment": ["DB_PASSWORD=hunter2"]}), ["web has DB_PASSWORD written in the file"])
+        self.assertEqual(evidence({"environment": {"DB_PASSWORD": "${DB_PASSWORD}", "TOKEN_URL": "x"}}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

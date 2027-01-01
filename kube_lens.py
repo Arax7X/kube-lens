@@ -272,6 +272,13 @@ def audit_compose(document: dict):
         for port in open_data_ports(service.get("ports")):
             found.append(finding("high", f"{place}.ports", f"{name} publishes port {port} to other machines",
                                  "Bind it to 127.0.0.1, or leave it unpublished."))
+        env = service.get("environment")
+        pairs = env.items() if isinstance(env, dict) else (str(item).partition("=")[::2] for item in _list(env))
+        for key, value in pairs:
+            if (re.search(r"(?i)(password|passwd|secret|token|api_key)$", str(key)) and written(value)
+                    and not str(value).startswith(("$", "/"))):
+                found.append(finding("high", f"{place}.environment.{key}", f"{name} has {key} written in the file",
+                                     "Read it from an untracked .env file or a Docker secret."))
         image = service.get("image")
         # With "build", the image name is only what the result gets called.
         if isinstance(image, str) and "build" not in service and "$" not in image and unpinned(image):
