@@ -240,7 +240,9 @@ def open_data_ports(ports):
         if isinstance(port, dict):
             host, published, target = str(port.get("host_ip", "")), port.get("published"), str(port.get("target"))
         else:
-            parts = str(port).split("/")[0].rsplit(":", 2)
+            # "${DB_PORT:-5432}" has a colon of its own, which is not the one between the parts.
+            text = re.sub(r"\$\{[^}]*\}", "$VAR", str(port))
+            parts = text.split("/")[0].rsplit(":", 2)
             host = parts[0] if len(parts) == 3 else ""
             published, target = (parts[-2] if len(parts) > 1 else None), parts[-1]
         if published is not None and target in DATA_PORTS and host not in {"127.0.0.1", "::1", "[::1]"}:

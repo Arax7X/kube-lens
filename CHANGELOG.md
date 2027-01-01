@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A database port bound to `127.0.0.1` is no longer reported when the port number is a `${VAR:-default}`.
 - Compose switches such as `ALLOW_EMPTY_PASSWORD: "yes"` are no longer reported as passwords.
 - Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.

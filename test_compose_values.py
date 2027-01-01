@@ -13,6 +13,10 @@ class ComposeSwitchTest(unittest.TestCase):
         self.assertEqual(evidence({"environment": {"ALLOW_EMPTY_PASSWORD": "yes", "USE_TOKEN": False}}), [])
         self.assertEqual(evidence({"environment": ["MYSQL_ALLOW_EMPTY_PASSWORD=1"]}), [])
 
+    def test_a_variable_port_on_this_machine_only(self):
+        self.assertEqual(evidence({"ports": ["127.0.0.1:${DB_PORT:-5432}:5432"]}), [])
+        self.assertEqual(evidence({"ports": ["${DB_PORT:-5432}:5432"]}), ["web publishes port 5432 to other machines"])
+
 
 if __name__ == "__main__":
     unittest.main()
