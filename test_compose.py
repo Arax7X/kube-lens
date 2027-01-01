@@ -16,6 +16,10 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(evidence({"user": "0:0"}), ["web is set to run as root"])
         self.assertEqual(evidence({"user": "1000"}), [])
 
+    def test_raw_devices(self):
+        self.assertEqual(evidence({"devices": ["/dev/sda:/dev/sda"]}), ["web is given /dev/sda directly"])
+        self.assertEqual(evidence({"devices": ["/dev/ttyUSB0:/dev/ttyUSB0"]}), [])
+
     def test_privileged_and_host(self):
         self.assertEqual(evidence({"privileged": True, "network_mode": "host"}),
                          ["web is privileged", "web shares the host's network namespace"])

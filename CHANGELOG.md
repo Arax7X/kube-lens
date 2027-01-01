@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Compose services given disk or memory devices are reported.
 - Usage lists the compose and Ingress checks.
 - Compose services set to run as root are reported.
 - An Ingress without a TLS section is reported.
