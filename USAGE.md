@@ -110,3 +110,9 @@ repos:
 ```
 
 By default it checks files matching `(^|/)(k8s|kubernetes|manifests|deploy)/.*\.ya?ml$`; set `files:` to change that.
+
+## Also checked
+
+- An Ingress without a `tls` section
+- Passwords and keys kept in a ConfigMap
+- docker-compose files: privileged or root services, host namespaces and mounts, published database ports and written passwords
