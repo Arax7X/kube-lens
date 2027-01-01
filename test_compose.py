@@ -24,6 +24,10 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(len(evidence({"volumes": ["/var/run/docker.sock:/var/run/docker.sock", "/:/host:ro"]})), 2)
         self.assertEqual(evidence({"volumes": ["data:/var/lib/data", "./src:/app"]}), [])
 
+    def test_database_ports(self):
+        self.assertEqual(evidence({"ports": ["5432:5432"]}), ["web publishes port 5432 to other machines"])
+        self.assertEqual(evidence({"ports": ["127.0.0.1:5432:5432", "5432", "80:80"]}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

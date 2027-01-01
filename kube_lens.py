@@ -226,6 +226,22 @@ def compose_services(document: dict):
             yield name, service
 
 
+DATA_PORTS = {"1433", "2375", "3306", "5432", "5984", "6379", "9200", "11211", "27017"}
+
+
+def open_data_ports(ports):
+    """Database and admin ports that other machines can reach."""
+    for port in _list(ports):
+        if isinstance(port, dict):
+            host, published, target = str(port.get("host_ip", "")), port.get("published"), str(port.get("target"))
+        else:
+            parts = str(port).split("/")[0].rsplit(":", 2)
+            host = parts[0] if len(parts) == 3 else ""
+            published, target = (parts[-2] if len(parts) > 1 else None), parts[-1]
+        if published is not None and target in DATA_PORTS and host not in {"127.0.0.1", "::1", "[::1]"}:
+            yield target
+
+
 def audit_compose(document: dict):
     for name, service in compose_services(document):
         first = len(found := [])
@@ -253,6 +269,9 @@ def audit_compose(document: dict):
             elif str(source) in {"/", "/etc", "/root", "/proc", "/var/run"}:
                 found.append(finding("high", f"{place}.volumes", f"{name} mounts the host folder {source}",
                                      "Mount only the folder the service needs."))
+        for port in open_data_ports(service.get("ports")):
+            found.append(finding("high", f"{place}.ports", f"{name} publishes port {port} to other machines",
+                                 "Bind it to 127.0.0.1, or leave it unpublished."))
         image = service.get("image")
         # With "build", the image name is only what the result gets called.
         if isinstance(image, str) and "build" not in service and "$" not in image and unpinned(image):
