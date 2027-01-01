@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An Ingress without a TLS section is reported.
 - README covers docker-compose files.
 - Passwords written in a compose file are reported.
 - Compose files that publish database ports to other machines are reported.
