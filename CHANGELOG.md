@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report Services with external IPs.
 - Report pods that share a process namespace.
 - Bindings to system:anonymous or system:unauthenticated are reported.
 - Roles with nodes/proxy are reported.

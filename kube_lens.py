@@ -184,6 +184,12 @@ def audit_document(document: dict, source: str) -> dict:
     findings = [*audit_access(document), *audit_secrets(document)]
     # For a List, this is the start of the list; its own parts are more exact.
     locate(findings, document)
+    if document.get("kind") == "Service" and _list(_mapping(document.get("spec")).get("externalIPs")):
+        findings.append(finding(
+            "medium", f"Service/{_mapping(document.get('metadata')).get('name', 'unnamed')} spec.externalIPs",
+            "Service claims outside IP addresses",
+            "externalIPs can capture traffic meant for others; use a LoadBalancer or Ingress.",
+        ))
     pods = list(walk_pods(document))
 
     for pod_index, (owner, pod_spec) in enumerate(pods):
