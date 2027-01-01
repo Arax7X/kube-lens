@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `*` in a role is read as including secrets and `pods/exec`, and roles that can create service account tokens are reported.
 - Values such as `<your-token>`, AWS ARNs and names ending in `_ARN`, `_PROJECT` or `_REGION` are no longer reported as secrets written in the manifest.
 - Report network policies that allow everything in.
 - Report Services with external IPs.

@@ -72,6 +72,10 @@ def unpinned(image: str) -> bool:
     return not colon or tag == "latest"
 
 
+def groups_of(rule) -> set:
+    return set(map(str, _list(rule.get("apiGroups"))))
+
+
 def audit_access(document: dict):
     """Findings for RBAC objects that hand out full control."""
     kind = document.get("kind")
@@ -97,7 +101,10 @@ def audit_access(document: dict):
         for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
             verbs = {str(v) for v in _list(rule.get("verbs"))}
             resources = {str(r) for r in _list(rule.get("resources"))}
-            if resources & {"pods/exec", "pods/attach"} and verbs & {"create", "get", "*"}:
+            # "*" covers every subresource too. With every verb as well, it is already reported above.
+            every = ("*" in resources and "*" not in verbs and "create" in verbs
+                     and bool({"", "*"} & set(map(str, _list(rule.get("apiGroups"))))))
+            if every or resources & {"pods/exec", "pods/attach", "*/exec", "*/attach"} and verbs & {"create", "get", "*"}:
                 yield finding(
                     "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
                     "Role can run commands inside running pods",
@@ -115,8 +122,11 @@ def audit_access(document: dict):
         for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
             verbs = {str(v) for v in _list(rule.get("verbs"))}
             resources = {str(r) for r in _list(rule.get("resources"))}
-            if (kind == "ClusterRole" and "secrets" in resources and verbs & {"get", "list", "watch"}
-                    and "" in _list(rule.get("apiGroups")) and not rule.get("resourceNames")):
+            groups = set(map(str, _list(rule.get("apiGroups"))))
+            # "*" includes secrets. With every verb as well, it is already reported above.
+            listed = "secrets" in resources or ("*" in resources and "*" not in verbs)
+            if (kind == "ClusterRole" and listed and verbs & {"get", "list", "watch", "*"}
+                    and groups & {"", "*"} and not rule.get("resourceNames")):
                 yield finding(
                     "medium", f"{owner} rules[{index}]",
                     "ClusterRole can read every secret in the cluster",
@@ -125,7 +135,17 @@ def audit_access(document: dict):
         for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
             verbs = {str(v) for v in _list(rule.get("verbs"))}
             resources = {str(r) for r in _list(rule.get("resources"))}
-            if "nodes/proxy" in resources:
+            if (resources & {"serviceaccounts/token", "*/token"} and verbs & {"create", "*"}
+                    and groups_of(rule) & {"", "*"} and not rule.get("resourceNames")):
+                yield finding(
+                    "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
+                    "Role can create tokens for other service accounts",
+                    "Name the accounts with resourceNames, or remove serviceaccounts/token.",
+                ) | ({"line": rule.line} if getattr(rule, "line", 0) else {})
+        for index, rule in enumerate(map(_mapping, _list(document.get("rules")))):
+            verbs = {str(v) for v in _list(rule.get("verbs"))}
+            resources = {str(r) for r in _list(rule.get("resources"))}
+            if resources & {"nodes/proxy", "*/proxy"} and groups_of(rule) & {"", "*"}:
                 yield finding(
                     "high" if kind == "ClusterRole" else "medium", f"{owner} rules[{index}]",
                     "Role can reach the kubelet through nodes/proxy",

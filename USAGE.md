@@ -31,7 +31,7 @@ python3 -m py_compile kube_lens.py
 
 ## Newer checks
 
-Also flags secrets written into `env` values, `hostPort`, `seccompProfile: Unconfined`, roles that allow everything and bindings to `cluster-admin`.
+Also flags secrets written into `env` values, `hostPort`, `seccompProfile: Unconfined`, roles that allow everything and bindings to `cluster-admin`. Roles that can read secrets, run commands in pods or create service account tokens are reported too, including through `*`.
 
 ## In pipelines
 
