@@ -306,6 +306,12 @@ def audit_document(document: dict, source: str) -> dict:
             "NetworkPolicy lets all incoming traffic through",
             "Name who may connect with from, or limit the ports.",
         ))
+    if document.get("kind") == "Ingress" and not _mapping(document.get("spec")).get("tls"):
+        findings.append(finding(
+            "medium", f"Ingress/{_mapping(document.get('metadata')).get('name', 'unnamed')} spec.tls",
+            "Ingress has no TLS section",
+            "Add a tls entry, unless a load balancer in front already does HTTPS.",
+        ))
     pods = list(walk_pods(document))
 
     for pod_index, (owner, pod_spec) in enumerate(pods):
