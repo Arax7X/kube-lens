@@ -166,6 +166,16 @@ def audit_access(document: dict):
                 "A role is given to people who have not logged in",
                 "Remove system:anonymous and system:unauthenticated from the subjects.",
             )
+        # Every account that can log in, including each pod's own.
+        everyone = sorted({s.get("name") for s in subjects
+                           if s.get("name") in ("system:authenticated", "system:serviceaccounts")})
+        if (everyone and kind == "ClusterRoleBinding" and role != "cluster-admin"
+                and not str(role).startswith("system:")):
+            yield finding(
+                "medium", f"{owner} subjects",
+                f"ClusterRole {role} is given to {', '.join(everyone)}",
+                "Name the users or service accounts that need it.",
+            )
         if role != "cluster-admin":
             return
         names = [f"{s.get('kind')} {s.get('name')}" for s in subjects

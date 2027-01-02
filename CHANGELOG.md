@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A `ClusterRoleBinding` that gives a role to `system:authenticated` or `system:serviceaccounts` is reported.
 - A Compose service with `privileged: "true"` in quotes is reported.
 - A Compose service that mounts `/etc/` or another system folder written with a final slash is reported.
 - Token mount paths and settings such as `TOKEN_TYPE`, `CSRF_TOKEN_HEADER` and `PASSWORD_AUTH_ENABLED` are no longer reported as secrets.
