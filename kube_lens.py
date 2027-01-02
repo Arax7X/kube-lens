@@ -479,7 +479,9 @@ def audit_document(document: dict, source: str) -> dict:
                 switch = value.lower() in SWITCHES
                 # An ARN names where something is kept; "<your-token>" is still to be filled in.
                 stand_in = value.startswith("arn:") or not written(value)
-                if secret and not stand_in and not switch and not reference and words[-1] not in {"ARN", "PROJECT", "REGION", "FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "SECONDS", "MINUTES", "HOURS", "DAYS", "LIFETIME", "URI", "ISSUER", "AUDIENCE", "ALGORITHM", "LENGTH", "POLICY", "ENDPOINT", "DIR"}:
+                # "/var/run/secrets/token" says where the value is mounted.
+                stand_in = stand_in or bool(re.match(r"/(var|run|etc|mnt|opt|srv|usr|secrets|vault|app|tmp|home)/", value))
+                if secret and not stand_in and not switch and not reference and words[-1] not in {"ARN", "PROJECT", "REGION", "FILE", "PATH", "NAME", "URL", "TTL", "EXPIRY", "EXPIRATION", "TIMEOUT", "SECONDS", "MINUTES", "HOURS", "DAYS", "LIFETIME", "URI", "ISSUER", "AUDIENCE", "ALGORITHM", "LENGTH", "POLICY", "ENDPOINT", "DIR", "TYPE", "HEADER", "ENABLED"}:
                     findings.append(finding(
                         "high", f"{location}.env.{label}",
                         f"{name} has {label} written in the manifest",

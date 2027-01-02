@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Token mount paths and settings such as `TOKEN_TYPE`, `CSRF_TOKEN_HEADER` and `PASSWORD_AUTH_ENABLED` are no longer reported as secrets.
 - The pre-commit hook no longer fails on Helm chart templates; they are skipped with a note (`--skip-templates`).
 - ConfigMaps, Services, NetworkPolicies and Ingresses inside a `List`, as `kubectl get -o yaml` writes them, are checked too.
 - Checking a folder that holds a Helm chart no longer fails on its templates; they are skipped with a note.
