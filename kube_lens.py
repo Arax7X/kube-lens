@@ -307,30 +307,49 @@ def audit_compose(document: dict):
         yield from found[first:]
 
 
-def audit_document(document: dict, source: str) -> dict:
-    findings = [*audit_access(document), *audit_secrets(document), *audit_configmap(document), *audit_compose(document)]
-    # For a List, this is the start of the list; its own parts are more exact.
-    locate(findings, document)
-    if document.get("kind") == "Service" and _list(_mapping(document.get("spec")).get("externalIPs")):
-        findings.append(finding(
-            "medium", f"Service/{_mapping(document.get('metadata')).get('name', 'unnamed')} spec.externalIPs",
+def objects(document: dict):
+    """The objects in a document: a List, as "kubectl get -o yaml" writes it, holds several."""
+    if str(document.get("kind")).endswith("List"):
+        for item in _list(document.get("items")):
+            yield from objects(_mapping(item))
+    else:
+        yield document
+
+
+def audit_object(document: dict):
+    """Findings for the kinds that are judged on their own, without a pod."""
+    kind = document.get("kind")
+    name = _mapping(document.get("metadata")).get("name", "unnamed")
+    yield from audit_configmap(document)
+    if kind == "Service" and _list(_mapping(document.get("spec")).get("externalIPs")):
+        yield finding(
+            "medium", f"Service/{name} spec.externalIPs",
             "Service claims outside IP addresses",
             "externalIPs can capture traffic meant for others; use a LoadBalancer or Ingress.",
-        ))
-    rules = _mapping(document.get("spec")).get("ingress")
+        )
     # A rule with neither "from" nor "ports" matches every connection.
-    if document.get("kind") == "NetworkPolicy" and any(rule == {} for rule in _list(rules)):
-        findings.append(finding(
-            "medium", f"NetworkPolicy/{_mapping(document.get('metadata')).get('name', 'unnamed')} spec.ingress",
+    if kind == "NetworkPolicy" and any(rule == {} for rule in _list(_mapping(document.get("spec")).get("ingress"))):
+        yield finding(
+            "medium", f"NetworkPolicy/{name} spec.ingress",
             "NetworkPolicy lets all incoming traffic through",
             "Name who may connect with from, or limit the ports.",
-        ))
-    if document.get("kind") == "Ingress" and not _mapping(document.get("spec")).get("tls"):
-        findings.append(finding(
-            "medium", f"Ingress/{_mapping(document.get('metadata')).get('name', 'unnamed')} spec.tls",
+        )
+    if kind == "Ingress" and not _mapping(document.get("spec")).get("tls"):
+        yield finding(
+            "medium", f"Ingress/{name} spec.tls",
             "Ingress has no TLS section",
             "Add a tls entry, unless a load balancer in front already does HTTPS.",
-        ))
+        )
+
+
+def audit_document(document: dict, source: str) -> dict:
+    findings = [*audit_access(document), *audit_secrets(document), *audit_compose(document)]
+    for part in objects(document):
+        found = list(audit_object(part))
+        locate(found, part)
+        findings += found
+    # For a List, this is the start of the list; its own parts are more exact.
+    locate(findings, document)
     pods = list(walk_pods(document))
 
     for pod_index, (owner, pod_spec) in enumerate(pods):
