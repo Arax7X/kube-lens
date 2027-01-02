@@ -265,7 +265,7 @@ def audit_compose(document: dict):
         if raw:
             found.append(finding("high", f"{place}.devices", f"{name} is given {', '.join(raw)} directly",
                                  "Whoever controls the service can read the whole disk or memory; remove the device."))
-        if service.get("privileged") is True:
+        if str(service.get("privileged", "")).lower() == "true":
             found.append(finding("high", f"{place}.privileged", f"{name} is privileged",
                                  "Remove privileged mode and add only the capabilities needed."))
         for key in ("network_mode", "pid", "ipc"):
