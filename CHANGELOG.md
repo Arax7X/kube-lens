@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Compose service that mounts `/etc/` or another system folder written with a final slash is reported.
 - Token mount paths and settings such as `TOKEN_TYPE`, `CSRF_TOKEN_HEADER` and `PASSWORD_AUTH_ENABLED` are no longer reported as secrets.
 - The pre-commit hook no longer fails on Helm chart templates; they are skipped with a note (`--skip-templates`).
 - ConfigMaps, Services, NetworkPolicies and Ingresses inside a `List`, as `kubectl get -o yaml` writes them, are checked too.

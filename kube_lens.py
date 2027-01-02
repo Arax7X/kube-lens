@@ -285,7 +285,7 @@ def audit_compose(document: dict):
             if str(source).endswith("docker.sock"):
                 found.append(finding("high", f"{place}.volumes", f"{name} can control Docker through its socket",
                                      "Do not mount the Docker socket into a service."))
-            elif str(source) in {"/", "/etc", "/root", "/proc", "/var/run"}:
+            elif (str(source).rstrip("/") or str(source)[:1]) in {"/", "/etc", "/root", "/proc", "/var/run"}:
                 found.append(finding("high", f"{place}.volumes", f"{name} mounts the host folder {source}",
                                      "Mount only the folder the service needs."))
         for port in open_data_ports(service.get("ports")):
