@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The pre-commit hook no longer fails on Helm chart templates; they are skipped with a note (`--skip-templates`).
 - ConfigMaps, Services, NetworkPolicies and Ingresses inside a `List`, as `kubectl get -o yaml` writes them, are checked too.
 - Checking a folder that holds a Helm chart no longer fails on its templates; they are skipped with a note.
 - YAML with tags of other tools, such as `!Ref` or `!reset`, no longer ends in `invalid YAML`.

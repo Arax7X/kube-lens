@@ -1,5 +1,5 @@
 - id: kube-lens
   name: Check Kubernetes manifests
-  entry: kube-lens
+  entry: kube-lens --skip-templates
   language: python
   files: '(^|/)(k8s|kubernetes|manifests|deploy)/.*\.ya?ml$'

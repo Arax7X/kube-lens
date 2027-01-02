@@ -618,13 +618,16 @@ def unrendered(path: Path) -> bool:
     return False
 
 
-def expand(names):
+def expand(names, skip_templates=False):
     """Files as given, and every matching file inside any folder."""
     found = []
     for name in names:
         path = Path(name)
         if not path.is_dir():
-            found.append(name)
+            if skip_templates and path.is_file() and unrendered(path):
+                print(f"Skipped Helm template {name}", file=sys.stderr)
+            else:
+                found.append(name)
             continue
         inside = sorted(str(p) for p in path.rglob("*")
                         if p.is_file() and (p.suffix in {".yml", ".yaml"}) and has_content(p))
@@ -721,6 +724,8 @@ def main(argv=None) -> int:
     output.add_argument("--sarif", action="store_true", help="for code scanning dashboards")
     parser.add_argument("--fail-on", choices=["high", "medium", "low", "never"], default="high",
                         help="lowest severity that gives exit status 1")
+    parser.add_argument("--skip-templates", action="store_true",
+                        help="also skip Helm chart templates that are named as files, as a pre-commit hook does")
     parser.add_argument("--ignore", action="append", default=[], metavar="TEXT",
                         help="leave out findings whose path or evidence contains TEXT (repeatable)")
     baseline = parser.add_mutually_exclusive_group()
@@ -731,7 +736,7 @@ def main(argv=None) -> int:
     reports = []
     failed = False
     try:
-        for name in expand(args.files):
+        for name in expand(args.files, args.skip_templates):
             path = Path(name)
             # One unreadable file, such as a Helm template, must not hide the rest.
             try:

@@ -111,7 +111,7 @@ repos:
       - id: kube-lens
 ```
 
-By default it checks files matching `(^|/)(k8s|kubernetes|manifests|deploy)/.*\.ya?ml$`; set `files:` to change that.
+Helm chart templates that are not YAML until Helm fills them in are skipped. By default it checks files matching `(^|/)(k8s|kubernetes|manifests|deploy)/.*\.ya?ml$`; set `files:` to change that.
 
 ## Also checked
 
